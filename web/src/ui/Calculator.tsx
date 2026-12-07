@@ -167,7 +167,7 @@ export function Calculator({ data, s, setS, patients, onSaveWeight, onAddToRx, o
                 <ConfirmCard data={data} r={r} v={v} setS={setS} />
                 {v.confirmed && (
                   <AddToRx key={v.key} s={s} confirmed={v.confirmed} patients={patients} onSaveWeight={onSaveWeight} onAdd={onAddToRx} onOpenRx={onOpenRx}
-                    usePatientAge={(p) => setS((st) => withPatient(data, st, p, todayISO()))} />
+                    restartWithPatient={(p) => setS((st) => withPatient(data, st, p, todayISO()))} />
                 )}
               </motion.div>
             )}
@@ -529,12 +529,12 @@ function ConfirmCard({ data, r, v, setS }: { data: DrugDataFile; r: DoseResult; 
 }
 
 /** "Add to prescription": only for the saved patient whose own weight and age made the dose. */
-function AddToRx({ s, confirmed, patients, onSaveWeight, onAdd, onOpenRx, usePatientAge }: {
+function AddToRx({ s, confirmed, patients, onSaveWeight, onAdd, onOpenRx, restartWithPatient }: {
   s: ScreenState; confirmed: ConfirmedDose; patients: Patient[]
   onSaveWeight: (patientId: string, kg: number) => Promise<void>
   onAdd: (c: ConfirmedDose, reason: string | null, separate: boolean) => Promise<AddToRxResult>
   onOpenRx: () => void
-  usePatientAge: (p: Patient) => void
+  restartWithPatient: (p: Patient) => void
 }) {
   const patient = patients.find((p) => p.id === s.inputs.patientId) ?? null
   const match = patientMatch(s.inputs, patient, todayISO())
@@ -567,7 +567,7 @@ function AddToRx({ s, confirmed, patients, onSaveWeight, onAdd, onOpenRx, usePat
             </motion.button>
           )}
           {match.kind === 'age' && patient && (
-            <motion.button type="button" className="secondary-btn" onClick={() => usePatientAge(patient)} {...PRESS}>
+            <motion.button type="button" className="secondary-btn" onClick={() => restartWithPatient(patient)} {...PRESS}>
               Start again with {patient.firstName}'s details
             </motion.button>
           )}
