@@ -23,6 +23,8 @@ import {
   type B64,
   type Sealed,
 } from './crypto'
+import { compareLogs, hashOf, nextEntry, verifyChain, verifyRecords, type ChainCheck } from '../rx/chain'
+import { DraftSchema, LogEntrySchema, RxSchema, VoidSchema, type Draft, type LogEntry, type Rx, type Void } from '../rx/types'
 import { deleteDb, openDb, type Db } from './db'
 import { DoctorSchema, PatientSchema, type Doctor, type Patient } from './types'
 
@@ -51,7 +53,7 @@ export interface VaultMeta {
   createdAt: string
 }
 
-export type Kind = 'doctor' | 'patient'
+export type Kind = 'doctor' | 'patient' | 'draft' | 'rx' | 'void' | 'log'
 interface StoredRecord extends Sealed {
   id: string
   kind: Kind
@@ -230,19 +232,84 @@ export class Vault {
     await this.db.delete('records', `patient:${id}`)
   }
 
-  /** Everything decrypted, for a backup. */
-  async exportAll(): Promise<{ doctor: Doctor | null; patients: Patient[] }> {
-    return { doctor: await this.getDoctor(), patients: await this.listPatients() }
+  // MARK: prescriptions
+
+  async putDraft(d: Draft): Promise<void> {
+    await this.putRecord(`draft:${d.id}`, 'draft', DraftSchema.parse(d))
+  }
+  async listDrafts(): Promise<Draft[]> {
+    return (await this.openKind('draft', DraftSchema)).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  }
+  async deleteDraft(id: string): Promise<void> {
+    await this.db.delete('records', `draft:${id}`)
   }
 
-  /** Replace all records with these (restore from backup). */
-  async replaceAll(data: { doctor: Doctor | null; patients: Patient[] }): Promise<void> {
+  /** Finalized prescriptions, voids and the log, with the result of checking the chain. */
+  async loadRxBook(): Promise<RxBook> {
+    const rxs = await this.openKind('rx', RxSchema)
+    const voids = await this.openKind('void', VoidSchema)
+    const log = (await this.openKind('log', LogEntrySchema)).sort((a, b) => a.seq - b.seq)
+    return { rxs: rxs.sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)), voids, log, check: checkBook(rxs, voids, log) }
+  }
+
+  /** Writes the prescription and its log entry in one transaction and removes the draft.
+   *  Refuses if the log on disk is broken or moved on since it was read. */
+  async finalizeRx(rx: Rx, draftId: string | null, at: string): Promise<LogEntry> {
+    const parsed = RxSchema.parse(rx)
+    return this.append('finalize', parsed.id, parsed, `rx:${parsed.id}`, 'rx', draftId ? [`draft:${draftId}`] : [], [`rx:${parsed.id}`], [], at)
+  }
+
+  /** Voids a finalized prescription. Permanent: it adds a log entry and cannot be undone. */
+  async voidRx(v: Void): Promise<LogEntry> {
+    const parsed = VoidSchema.parse(v)
+    return this.append('void', parsed.rxId, parsed, `void:${parsed.rxId}`, 'void', [], [`void:${parsed.rxId}`], [`rx:${parsed.rxId}`], parsed.at)
+  }
+
+  private async append(
+    type: LogEntry['type'], rxId: string, record: unknown, recordId: string, kind: Kind,
+    dels: string[], absent: string[], present: string[], at: string,
+  ): Promise<LogEntry> {
     const dek = this.requireKey()
+    const book = await this.loadRxBook()
+    if (!book.check.ok) throw new Error(`The prescription log is broken (${book.check.reason}). Nothing was saved.`)
+    const head = book.log.at(-1) ?? null
+    const entry = nextEntry(head, { at, type, rxId, recordHash: hashOf(record) })
+    const logId = logKey(entry.seq)
+    const seal1 = async (id: string, k: Kind, value: unknown): Promise<StoredRecord> =>
+      ({ id, kind: k, v: SCHEMA_VERSION, ...(await sealJSON(dek, value, aadFor(id, k, SCHEMA_VERSION))) })
+    const recs = [await seal1(recordId, kind, record), await seal1(logId, 'log', entry)]
+    await this.db.atomic('records', { absent: [...absent, logId], present: [...present, ...(head ? [logKey(head.seq)] : [])] }, recs, dels)
+    return entry
+  }
+
+  /** Everything decrypted, for a backup. */
+  async exportAll(): Promise<BackupContent> {
+    const book = await this.loadRxBook()
+    return {
+      doctor: await this.getDoctor(),
+      patients: await this.listPatients(),
+      drafts: await this.listDrafts(),
+      rxs: book.rxs,
+      voids: book.voids,
+      log: book.log,
+    }
+  }
+
+  /** Replace all records with these (restore from backup). The backup's log must be intact. */
+  async replaceAll(data: BackupContent): Promise<void> {
+    const dek = this.requireKey()
+    const c = BackupContentSchema.parse(data)
+    const check = checkBook(c.rxs, c.voids, c.log)
+    if (!check.ok) throw new Error(`The backup's prescription log is broken (${check.reason}). Nothing was restored.`)
     const recs: StoredRecord[] = []
     const add = async (id: string, kind: Kind, value: unknown) =>
       recs.push({ id, kind, v: SCHEMA_VERSION, ...(await sealJSON(dek, value, aadFor(id, kind, SCHEMA_VERSION))) })
-    if (data.doctor) await add('doctor', 'doctor', DoctorSchema.parse(data.doctor))
-    for (const p of data.patients) await add(`patient:${p.id}`, 'patient', PatientSchema.parse(p))
+    if (c.doctor) await add('doctor', 'doctor', c.doctor)
+    for (const p of c.patients) await add(`patient:${p.id}`, 'patient', p)
+    for (const d of c.drafts) await add(`draft:${d.id}`, 'draft', d)
+    for (const r of c.rxs) await add(`rx:${r.id}`, 'rx', r)
+    for (const v of c.voids) await add(`void:${v.rxId}`, 'void', v)
+    for (const e of c.log) await add(logKey(e.seq), 'log', e)
     await this.db.putMany('records', recs, true)
   }
 
@@ -280,7 +347,38 @@ export class Vault {
   private async openRecord(r: StoredRecord): Promise<unknown> {
     return openJSON(this.requireKey(), r, aadFor(r.id, r.kind, r.v))
   }
+  private async openKind<T>(kind: Kind, schema: z.ZodType<T>): Promise<T[]> {
+    const all = await this.db.getAll<StoredRecord>('records')
+    const out: T[] = []
+    for (const r of all) if (r.kind === kind) out.push(schema.parse(await this.openRecord(r)))
+    return out
+  }
 }
+
+const logKey = (seq: number) => `log:${String(seq).padStart(9, '0')}`
+
+export interface RxBook {
+  rxs: Rx[]
+  voids: Void[]
+  log: LogEntry[]
+  check: ChainCheck
+}
+
+/** Chain intact, every record matches its entry, and no prescription or void is outside the log. */
+export function checkBook(rxs: readonly Rx[], voids: readonly Void[], log: readonly LogEntry[]): ChainCheck {
+  const chain = verifyChain(log)
+  if (!chain.ok) return chain
+  const rxById = new Map(rxs.map((r) => [r.id, r]))
+  const voidById = new Map(voids.map((v) => [v.rxId, v]))
+  const recs = verifyRecords(log, (e) => (e.type === 'finalize' ? rxById.get(e.rxId) : voidById.get(e.rxId)))
+  if (!recs.ok) return { ok: false, brokenAt: recs.seq, reason: recs.reason }
+  const logged = new Set(log.map((e) => `${e.type}:${e.rxId}`))
+  for (const r of rxs) if (!logged.has(`finalize:${r.id}`)) return { ok: false, brokenAt: log.length + 1, reason: `prescription ${r.serial} is not in the log` }
+  for (const v of voids) if (!logged.has(`void:${v.rxId}`)) return { ok: false, brokenAt: log.length + 1, reason: 'a void is not in the log' }
+  return chain
+}
+
+export { compareLogs }
 
 // MARK: backup file
 
@@ -294,11 +392,20 @@ export const BackupFileSchema = z.object({
 })
 export type BackupFile = z.infer<typeof BackupFileSchema>
 const BACKUP_AAD = 'dosagerx|backup|v1'
-const BackupContentSchema = z.object({ doctor: DoctorSchema.nullable(), patients: z.array(PatientSchema) })
+export const BackupContentSchema = z.object({
+  doctor: DoctorSchema.nullable(),
+  patients: z.array(PatientSchema),
+  drafts: z.array(DraftSchema).default([]),
+  rxs: z.array(RxSchema).default([]),
+  voids: z.array(VoidSchema).default([]),
+  log: z.array(LogEntrySchema).default([]),
+})
+export type BackupContent = z.input<typeof BackupContentSchema>
+type BackupData = z.output<typeof BackupContentSchema>
 
 /** Encrypts a backup with its own fresh salt, under the given passcode. */
 export async function makeBackup(
-  data: { doctor: Doctor | null; patients: Patient[] },
+  data: BackupContent,
   passcode: string,
   iterations = PBKDF2_ITERATIONS,
 ): Promise<BackupFile> {
@@ -316,7 +423,7 @@ export async function makeBackup(
 export class BackupPasscodeWrong extends Error {}
 
 /** Decrypts and checks a backup file. Throws BackupPasscodeWrong or a parse error. */
-export async function readBackup(file: unknown, passcode: string): Promise<{ doctor: Doctor | null; patients: Patient[] }> {
+export async function readBackup(file: unknown, passcode: string): Promise<BackupData> {
   const b = BackupFileSchema.parse(file)
   let content: unknown
   try {

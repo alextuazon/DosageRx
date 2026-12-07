@@ -10,8 +10,14 @@ export interface Db {
   put(store: 'meta' | 'records', value: unknown): Promise<void>
   putMany(store: 'records', values: unknown[], clearFirst: boolean): Promise<void>
   delete(store: 'meta' | 'records', key: string): Promise<void>
+  /** One transaction: checks that each `absent` key is missing and each `present` key exists,
+   *  then writes `puts` and deletes `dels`. If a check fails nothing is written (StorageConflict). */
+  atomic(store: 'records', check: { absent: string[]; present: string[] }, puts: unknown[], dels: string[]): Promise<void>
   close(): void
 }
+
+/** A conditional write found the data changed (another window, or a stale view). Reload and retry. */
+export class StorageConflict extends Error {}
 
 const req = <T>(r: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -63,6 +69,35 @@ export async function openDb(name = DB_NAME, factory: IDBFactory = indexedDB): P
       const t = tx(store, 'readwrite')
       t.objectStore(store).delete(key)
       await done(t)
+    },
+    async atomic(store, check, puts, dels) {
+      const t = tx(store, 'readwrite')
+      const s = t.objectStore(store)
+      const checks: [string, boolean][] = [...check.absent.map((k): [string, boolean] => [k, false]), ...check.present.map((k): [string, boolean] => [k, true])]
+      let pending = checks.length
+      let conflict: StorageConflict | null = null
+      const write = () => {
+        for (const v of puts) s.put(v)
+        for (const k of dels) s.delete(k)
+      }
+      if (!pending) write()
+      for (const [k, mustExist] of checks) {
+        const r = s.count(k)
+        r.onsuccess = () => {
+          if (conflict) return
+          if (r.result > 0 !== mustExist) {
+            conflict = new StorageConflict(`${k} ${mustExist ? 'is missing' : 'already exists'}`)
+            t.abort()
+            return
+          }
+          if (--pending === 0) write()
+        }
+      }
+      try {
+        await done(t)
+      } catch (e) {
+        throw conflict ?? e
+      }
     },
     close: () => {
       closed = true
