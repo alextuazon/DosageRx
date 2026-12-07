@@ -26,6 +26,7 @@ import {
 import { compareLogs, hashOf, nextEntry, verifyChain, verifyRecords, type ChainCheck } from '../rx/chain'
 import { DraftSchema, LogEntrySchema, RxSchema, VoidSchema, type Draft, type LogEntry, type Rx, type Void } from '../rx/types'
 import { deleteDb, openDb, type Db } from './db'
+import { OverlaySchema, type Overlay } from './overlay'
 import { DoctorSchema, PatientSchema, type Doctor, type Patient } from './types'
 
 export const MIN_PASSCODE_LENGTH = 6
@@ -53,7 +54,7 @@ export interface VaultMeta {
   createdAt: string
 }
 
-export type Kind = 'doctor' | 'patient' | 'draft' | 'rx' | 'void' | 'log'
+export type Kind = 'doctor' | 'patient' | 'draft' | 'rx' | 'void' | 'log' | 'overlay'
 interface StoredRecord extends Sealed {
   id: string
   kind: Kind
@@ -232,6 +233,16 @@ export class Vault {
     await this.db.delete('records', `patient:${id}`)
   }
 
+  // MARK: reference-data overlay (M7)
+
+  async getOverlay(): Promise<Overlay | null> {
+    const r = await this.db.get<StoredRecord>('records', 'overlay')
+    return r ? OverlaySchema.parse(await this.openRecord(r)) : null
+  }
+  async putOverlay(o: Overlay): Promise<void> {
+    await this.putRecord('overlay', 'overlay', OverlaySchema.parse(o))
+  }
+
   // MARK: prescriptions
 
   async putDraft(d: Draft): Promise<void> {
@@ -292,6 +303,7 @@ export class Vault {
       rxs: book.rxs,
       voids: book.voids,
       log: book.log,
+      overlay: await this.getOverlay(),
     }
   }
 
@@ -310,6 +322,7 @@ export class Vault {
     for (const r of c.rxs) await add(`rx:${r.id}`, 'rx', r)
     for (const v of c.voids) await add(`void:${v.rxId}`, 'void', v)
     for (const e of c.log) await add(logKey(e.seq), 'log', e)
+    if (c.overlay) await add('overlay', 'overlay', c.overlay)
     await this.db.putMany('records', recs, true)
   }
 
@@ -399,6 +412,7 @@ export const BackupContentSchema = z.object({
   rxs: z.array(RxSchema).default([]),
   voids: z.array(VoidSchema).default([]),
   log: z.array(LogEntrySchema).default([]),
+  overlay: OverlaySchema.nullable().default(null),
 })
 export type BackupContent = z.input<typeof BackupContentSchema>
 type BackupData = z.output<typeof BackupContentSchema>

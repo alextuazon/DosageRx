@@ -6,19 +6,21 @@
 // selected patient's name and weight are personal data too.
 
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { isVerified, type ConfirmedDose, type DrugDataFile } from '../engine'
 import { buildRx, canAddToDraft, finalizeCheck, makeItem, patientMatch, verificationCode } from '../rx/rules'
 import type { Draft, Rx } from '../rx/types'
 import { emptyState, withPatient, type ScreenState } from '../screen/state'
 import { todayISO } from '../store/age'
 import type { Doctor, Patient } from '../store/types'
+import { applyOverlay, type Overlay } from '../store/overlay'
 import { Vault, type RxBook } from '../store/vault'
 import { Calculator, type AddToRxResult } from './Calculator'
 import { PRESS, SPRING } from './common'
 import { InstallGate, isIOS, isStandalone, Setup, Unlock } from './Lock'
 import { PatientsScreen } from './Patients'
 import { ProfileScreen } from './Profile'
+import { RefDataCard } from './RefData'
 import { RxScreen } from './RxScreen'
 import { Logo } from './visuals'
 
@@ -35,7 +37,7 @@ type ScreenId = (typeof SCREENS)[number]['id']
 const fullyVerified = (f: DrugDataFile) =>
   f.drugs.every(isVerified.drug) && f.rules.every(isVerified.rule) && f.products.every(isVerified.product) && f.roundingProfiles.every(isVerified.profile)
 
-export function Shell({ data }: { data: DrugDataFile }) {
+export function Shell({ data: base }: { data: DrugDataFile }) {
   const [vault, setVault] = useState<Vault | null>(null)
   const [status, setStatus] = useState<'loading' | 'empty' | 'locked' | 'unlocked' | 'error'>('loading')
   const [openError, setOpenError] = useState<string | null>(null)
@@ -47,8 +49,13 @@ export function Shell({ data }: { data: DrugDataFile }) {
   const [patients, setPatients] = useState<Patient[]>([])
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [book, setBook] = useState<RxBook | null>(null)
+  const [overlay, setOverlay] = useState<Overlay | null>(null)
   const reduce = useReducedMotion()
-  const [verified] = useState(() => fullyVerified(data))
+  // Bundled data with the doctor's verifications and overrides (M7). Falls back to the
+  // bundled data if the merge does not validate.
+  const merged = useMemo(() => applyOverlay(base, overlay), [base, overlay])
+  const data = merged.data
+  const verified = useMemo(() => fullyVerified(data), [data])
 
   const openVault = useCallback(async () => {
     try {
@@ -68,6 +75,7 @@ export function Shell({ data }: { data: DrugDataFile }) {
     setPatients(await v.listPatients())
     setDrafts(await v.listDrafts())
     setBook(await v.loadRxBook())
+    setOverlay(await v.getOverlay())
   }, [])
 
   const lock = useCallback(() => {
@@ -76,6 +84,7 @@ export function Shell({ data }: { data: DrugDataFile }) {
     setPatients([])
     setDrafts([])
     setBook(null)
+    setOverlay(null)
     setCalc(emptyState)
     setScreen('dose')
     setStatus((s) => (s === 'unlocked' ? 'locked' : s))
@@ -122,6 +131,7 @@ export function Shell({ data }: { data: DrugDataFile }) {
     setPatients([])
     setDrafts([])
     setBook(null)
+    setOverlay(null)
     setCalc(emptyState)
     setScreen('dose')
     setStatus('loading')
@@ -262,6 +272,12 @@ export function Shell({ data }: { data: DrugDataFile }) {
             <ProfileScreen vault={vault} doctor={doctor} onDoctorSaved={setDoctor}
               onDataReplaced={async () => { await loadRecords(vault); setCalc(emptyState) }}
               onWiped={() => void onWiped()} />
+          )}
+          {screen === 'profile' && (
+            <div className="stack" style={{ paddingTop: 0 }}>
+              <RefDataCard vault={vault} base={base} merged={data} overlay={overlay} issues={merged.issues} doctorName={doctor?.fullName ?? ''}
+                onChange={async (o) => { await vault.putOverlay(o); setOverlay(o) }} />
+            </div>
           )}
         </motion.div>
       </AnimatePresence>

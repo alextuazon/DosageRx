@@ -414,3 +414,20 @@ input { font: inherit; }
   .rx-doc, .rx-doc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .backdrop, .scrim { background: none !important; backdrop-filter: none !important; }
 }
+
+/* ---------- M7: reference data ---------- */
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.muted { background: #eef2f1; color: var(--muted); }
+.ref-title { margin: 8px 0 6px; font-size: 18px; }
+.ref-source { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f3f7f6; font-size: 14px; word-break: break-word; }
+.ref-source .label, .ref-detail h4.label { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+.ref-notes { padding-left: 18px; }
+.ref-values { list-style: none; margin: 4px 0 0; padding: 0; }
+.ref-values > li { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.ref-value-row { display: flex; align-items: center; gap: 10px; }
+.ref-value-row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ref-prov { margin-top: 4px; color: var(--violet); }
+.ref-edit { padding: 6px 0 4px; }
+.ack-row { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+.ack-row input { width: 18px; height: 18px; accent-color: var(--accent); }
