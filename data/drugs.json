@@ -15,6 +15,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": [],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -29,6 +30,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": [],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -43,6 +45,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": [],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -57,6 +60,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": ["Dosed by the AMOXICILLIN component. Clavulanic acid is checked against its own limit using the product ratio."],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -71,6 +75,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": [],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -85,6 +90,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": ["(B) on 500 mg tablet: List B, in vivo bioequivalence study required (not a prescribing restriction)."],
       "notes": [],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -99,6 +105,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": [],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -113,6 +120,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": ["PNF lists 1 mg/mL, 2.5 mg/mL and 10 mg/mL liquids: a 10-fold mix-up is possible. Product picker must show mg/mL clearly."],
       "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
@@ -127,6 +135,7 @@
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
+      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
       "pnf_flags": [],
       "notes": ["All zinc strengths are mg of ELEMENTAL zinc, not of the salt."],
       "todos": ["TODO(renally_cleared): not stated in research doc."]

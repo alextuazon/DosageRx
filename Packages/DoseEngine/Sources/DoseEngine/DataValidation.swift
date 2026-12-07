@@ -47,6 +47,19 @@ private func nullableFields(_ r: DoseRule) -> [(name: String, isNil: Bool)] {
     ]
 }
 
+/// Field names tagged in "TODO(a, b, c): ..." notes.
+func todoFields(_ todos: [String]) -> Set<String> {
+    var fields = Set<String>()
+    for todo in todos {
+        guard todo.hasPrefix("TODO("), let close = todo.firstIndex(of: ")") else { continue }
+        let inner = todo[todo.index(todo.startIndex, offsetBy: 5)..<close]
+        for part in inner.split(separator: ",") {
+            fields.insert(part.trimmingCharacters(in: .whitespaces))
+        }
+    }
+    return fields
+}
+
 private struct Validator {
     var issues: [String] = []
 
@@ -94,8 +107,10 @@ private struct Validator {
     }
 
     /// A nil value must carry a TODO that names the field, so nothing is silently missing.
+    /// The field must appear as an exact token in a "TODO(a, b, c): ..." tag, so that
+    /// e.g. "adult_max_dose_mg" does not count for "max_dose_mg".
     mutating func requireTodo(_ where_: String, _ todos: [String], _ field: String) {
-        if !todos.contains(where: { $0.contains(field) }) {
+        if !todoFields(todos).contains(field) {
             fail(where_, "\(field) is null but no TODO mentions \"\(field)\"")
         }
     }
@@ -137,6 +152,7 @@ private struct Validator {
     mutating func check(_ drug: Drug, in d: DrugDataFile) {
         let w = "drug \(drug.id)"
         id(w, drug.id)
+        verification(w, drug.verification)
         if drug.genericName.isEmpty { fail(w, "generic_name is empty") }
         if drug.renallyCleared == nil { requireTodo(w, drug.todos, "renally_cleared") }
         if !d.rules.contains(where: { $0.drugId == drug.id }) { fail(w, "has no dose rule") }

@@ -34,6 +34,7 @@ final class ShippedDataTests: XCTestCase {
     /// Safety rule: nothing ships verified. Only Doc Yee can verify, on the device.
     func testEverythingShipsUnverified() throws {
         let d = try Fixture.file()
+        for drug in d.drugs { XCTAssertEqual(drug.verification, .unverified, "drug \(drug.id)") }
         for r in d.rules { XCTAssertEqual(r.verification, .unverified, "rule \(r.id)") }
         for p in d.products { XCTAssertEqual(p.verification, .unverified, "product \(p.id)") }
         for profile in d.roundingProfiles {
@@ -137,6 +138,19 @@ final class ValidatorTests: XCTestCase {
             let i = ruleIndex(d, "ibuprofen-fever-pain")
             d.rules[i].todos = d.rules[i].todos.filter { !$0.contains("max_dose_mg") }
         }
+    }
+
+    /// A TODO naming only adult_max_dose_mg must not cover a missing max_dose_mg.
+    func testTodoFieldMustMatchExactly() throws {
+        try assertCaught("max_dose_mg is null but no TODO") { d in
+            let i = ruleIndex(d, "paracetamol-fever-pain")
+            d.rules[i].maxDoseMg = nil
+            d.rules[i].todos = ["TODO(adult_max_dose_mg): only the adult cap is named here."]
+        }
+    }
+
+    func testTodoFieldParsing() {
+        XCTAssertEqual(todoFields(["TODO(a_b, c.d): x", "TODO(e): y", "note without tag"]), ["a_b", "c.d", "e"])
     }
 
     func testVerifiedWithoutHash() throws {

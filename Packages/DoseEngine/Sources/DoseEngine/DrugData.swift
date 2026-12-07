@@ -64,6 +64,8 @@ public struct Drug: Codable, Hashable, Sendable, Identifiable {
     public var controlled: ControlledClass
     /// nil = not yet set (TODO). The kidney warning treats nil as "unknown, check".
     public var renallyCleared: Bool?
+    /// Covers the safety fields above (controlled, isAntiInfective, renallyCleared) and brand names.
+    public var verification: Verification
     public var inPnf: Bool
     public var pnfFlags: [String]
     public var notes: [String]
