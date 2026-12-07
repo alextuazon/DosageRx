@@ -55,6 +55,7 @@ export function Shell({ data }: { data: DrugDataFile }) {
     }
   }, [])
   useEffect(() => { void openVault() }, [openVault])
+  useEffect(() => () => vault?.close(), [vault])
 
   const loadRecords = useCallback(async (v: Vault) => {
     setDoctor(await v.getDoctor())

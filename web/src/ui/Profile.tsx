@@ -230,6 +230,7 @@ function BackupCard({ vault, onDataReplaced }: { vault: Vault; onDataReplaced: (
 
 function EraseCard({ vault, onWiped }: { vault: Vault; onWiped: () => void }) {
   const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   return (
     <section className="card">
       <h2 className="card-title">Erase this phone's data</h2>
@@ -239,7 +240,10 @@ function EraseCard({ vault, onWiped }: { vault: Vault; onWiped: () => void }) {
           <motion.div className="notice danger" {...ENTER}>
             Deletes the passcode, Face ID setup, profile and every patient from this phone. It cannot be undone. Make a backup first if you
             may need the records.
-            <TypeToConfirm word="ERASE" action="Erase all DosageRx data" onConfirm={async () => { await vault.wipe(); onWiped() }} />
+            <TypeToConfirm word="ERASE" action="Erase all DosageRx data" onConfirm={async () => {
+              try { await vault.wipe(); onWiped() } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+            }} />
+            {error && <p className="error-text" role="alert">Could not erase: {error}</p>}
           </motion.div>
         )}
       </AnimatePresence>

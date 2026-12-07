@@ -34,27 +34,40 @@ export async function openDb(name = DB_NAME, factory: IDBFactory = indexedDB): P
     if (!db.objectStoreNames.contains('records')) db.createObjectStore('records', { keyPath: 'id' })
   }
   const db = await req(r)
+  let closed = false
+  // Another tab or a wipe wants to delete/upgrade: let go so it is not blocked.
+  db.onversionchange = () => {
+    closed = true
+    db.close()
+  }
+  const tx = (store: 'meta' | 'records', mode: IDBTransactionMode = 'readonly') => {
+    if (closed) throw new Error('Storage was closed by another window or an erase. Reload DosageRx.')
+    return db.transaction(store, mode)
+  }
   return {
-    get: (store, key) => req(db.transaction(store).objectStore(store).get(key)),
-    getAll: (store) => req(db.transaction(store).objectStore(store).getAll()),
+    get: async (store, key) => req(tx(store).objectStore(store).get(key)),
+    getAll: async (store) => req(tx(store).objectStore(store).getAll()),
     async put(store, value) {
-      const t = db.transaction(store, 'readwrite')
+      const t = tx(store, 'readwrite')
       t.objectStore(store).put(value)
       await done(t)
     },
     async putMany(store, values, clearFirst) {
-      const t = db.transaction(store, 'readwrite')
+      const t = tx(store, 'readwrite')
       const s = t.objectStore(store)
       if (clearFirst) s.clear()
       for (const v of values) s.put(v)
       await done(t)
     },
     async delete(store, key) {
-      const t = db.transaction(store, 'readwrite')
+      const t = tx(store, 'readwrite')
       t.objectStore(store).delete(key)
       await done(t)
     },
-    close: () => db.close(),
+    close: () => {
+      closed = true
+      db.close()
+    },
   }
 }
 
@@ -64,6 +77,8 @@ export function deleteDb(name = DB_NAME, factory: IDBFactory = indexedDB): Promi
     const r = factory.deleteDatabase(name)
     r.onsuccess = () => resolve()
     r.onerror = () => reject(r.error)
-    r.onblocked = () => reject(new Error('Delete is blocked by an open connection.'))
+    // 'blocked' only means other connections are still closing (they close on versionchange);
+    // success follows once they have.
+    r.onblocked = () => {}
   })
 }

@@ -197,6 +197,15 @@ describe('vault', () => {
     db.close()
   })
 
+  it('wipe works even while another connection is open (second tab, dev double-mount)', async () => {
+    const { v, factory, reopen } = await fresh()
+    await v.create('tamarind42', IT)
+    const other = await reopen()
+    await v.wipe(undefined, factory)
+    other.close()
+    expect((await reopen()).status).toBe('empty')
+  })
+
   it('deletes one patient', async () => {
     const { v } = await fresh()
     await v.create('tamarind42', IT)

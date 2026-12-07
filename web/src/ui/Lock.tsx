@@ -161,8 +161,12 @@ export function Unlock({ vault, onUnlocked, onWiped }: { vault: Vault; onUnlocke
   }
 
   const wipe = async () => {
-    await vault.wipe()
-    onWiped()
+    try {
+      await vault.wipe()
+      onWiped()
+    } catch (e) {
+      setError(`Could not erase: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
 
   return (
