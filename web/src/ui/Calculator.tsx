@@ -13,10 +13,11 @@ import {
   setInput,
   toggleAck,
   view,
+  withPatient,
   type Inputs,
   type ScreenState,
 } from '../screen/state'
-import { ageFromBirthDate, todayISO } from '../store/age'
+import { todayISO } from '../store/age'
 import { latestWeight, patientName, type Patient } from '../store/types'
 import { Sheet } from './common'
 import { ageLabel } from './Patients'
@@ -29,22 +30,6 @@ const ENTER = {
   animate: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] } },
   exit: { opacity: 0, y: -6, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } },
 } as const
-
-/** Fills the patient fields from a saved patient: latest weight, age from birth date today. */
-export function withPatient(s: ScreenState, p: Patient): ScreenState {
-  const a = ageFromBirthDate(p.birthDate, todayISO())
-  const w = latestWeight(p)
-  return {
-    ...s,
-    inputs: {
-      ...s.inputs,
-      patientId: p.id,
-      weightText: w ? fmt(w.kg) : '',
-      yearsText: a ? String(a.years) : '',
-      monthsText: a ? String(a.months) : '',
-    },
-  }
-}
 
 export function Calculator({ data, s, setS, patients, onSaveWeight }: {
   data: DrugDataFile
@@ -71,7 +56,7 @@ export function Calculator({ data, s, setS, patients, onSaveWeight }: {
 
       <LayoutGroup>
         <main className="stack">
-          <PatientCard s={s} v={v} set={set} patients={patients} onPick={(p) => setS((st) => withPatient(st, p))} onClear={newPatient} onSaveWeight={onSaveWeight} />
+          <PatientCard s={s} v={v} set={set} patients={patients} onPick={(p) => setS((st) => withPatient(data, st, p, todayISO()))} onClear={newPatient} onSaveWeight={onSaveWeight} />
           <DrugCard data={data} s={s} v={v} setS={setS} set={set} />
 
           <AnimatePresence mode="popLayout" initial={false}>

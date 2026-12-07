@@ -13,6 +13,7 @@ import {
   toggleAck,
   view,
   wholeNumber,
+  withPatient,
   type ScreenState,
 } from './state'
 
@@ -150,5 +151,46 @@ describe('confirmation', () => {
     expect(c.editedByDoctor).toBe(true)
     expect(c.finalQuantity).toBe(36)
     expect(c.finalExceedsRuleMaximum).toBe(true)
+  })
+})
+
+describe('switching to a saved patient', () => {
+  const base = {
+    middleName: '', sex: 'female' as const, address: 'Manila', consent: { date: '2026-01-01', by: 'parent' as const },
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  }
+  const A = { ...base, id: 'a', lastName: 'Aquino', firstName: 'Ana', birthDate: '2024-06-10', weights: [{ date: '2026-11-01', kg: 12 }] }
+  const B = { ...base, id: 'b', lastName: 'Bautista', firstName: 'Bea', birthDate: '2020-01-05', weights: [{ date: '2026-10-01', kg: 19 }, { date: '2026-12-01', kg: 20.5 }] }
+
+  it('clears everything that belonged to the previous child', () => {
+    let s = withPatient(f, paracetamol12kg(), A, '2026-12-07')
+    s = setInput(s, 'chosenValueText', '15')
+    s = setInput(s, 'kidneyProblem', true)
+    s = setInput(s, 'heightText', '88')
+    s = setInput(s, 'manualMgText', '180')
+    s = setInput(s, 'frequency', view(f, s).rule!.frequencyOptions[0])
+    s = ackAll(s)
+    s = confirmDose(f, s)
+    const b = withPatient(f, s, B, '2026-12-07')
+    expect(b.inputs).toMatchObject({
+      patientId: 'b', weightText: '20.5', yearsText: '6', monthsText: '11',
+      chosenValueText: '', kidneyProblem: false, heightText: '', manualMgText: '',
+    })
+    expect(b.confirm).toEqual(emptyState.confirm)
+    // Drug, indication and product are not about the child, so they stay.
+    expect(b.inputs.drugId).toBe(s.inputs.drugId)
+    expect(b.inputs.ruleId).toBe(s.inputs.ruleId)
+    expect(b.inputs.productId).toBe(s.inputs.productId)
+    // Frequency is only kept when the rule has a single option.
+    const opts = view(f, b).rule!.frequencyOptions
+    expect(b.inputs.frequency).toEqual(opts.length === 1 ? opts[0] : null)
+    expect(view(f, b).confirmed).toBeFalsy()
+  })
+
+  it('a patient with no weight or age gives empty fields, not the previous ones', () => {
+    const s = withPatient(f, paracetamol12kg(), { ...A, weights: [] }, '2026-12-07')
+    expect(s.inputs.weightText).toBe('')
+    const t = withPatient(f, s, { ...B, birthDate: '2027-01-01' }, '2026-12-07')
+    expect(t.inputs).toMatchObject({ yearsText: '', monthsText: '', weightText: '20.5' })
   })
 })

@@ -35,6 +35,8 @@ import {
   type Product,
   type ValueRange,
 } from '../engine'
+import { ageFromBirthDate } from '../store/age'
+import { latestWeight, type Patient as PatientRecord } from '../store/types'
 
 export interface Inputs {
   weightText: string
@@ -294,3 +296,24 @@ export function confirmDose(f: DrugDataFile, s: ScreenState): ScreenState {
 }
 
 export const reset = (): ScreenState => emptyState
+
+/**
+ * Starts a dose for a saved patient: their latest weight and their age from the birth date.
+ * Everything that belongs to the previous child is cleared (height, kidney flag, chosen
+ * mg/kg, manual dose, frequency, acknowledgements, confirmation): the doctor picks fresh.
+ * Only the drug, indication and product stay, as those are not about the child.
+ */
+export function withPatient(f: DrugDataFile, s: ScreenState, p: PatientRecord, today: string): ScreenState {
+  const a = ageFromBirthDate(p.birthDate, today)
+  const w = latestWeight(p)
+  const inputs: Inputs = {
+    ...emptyInputs,
+    drugId: s.inputs.drugId,
+    productId: s.inputs.productId,
+    patientId: p.id,
+    weightText: w ? fmt(w.kg) : '',
+    yearsText: a ? String(a.years) : '',
+    monthsText: a ? String(a.months) : '',
+  }
+  return chooseRule(f, { inputs, confirm: emptyConfirm }, s.inputs.ruleId, true)
+}

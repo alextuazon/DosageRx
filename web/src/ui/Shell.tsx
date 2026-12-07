@@ -8,11 +8,11 @@
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { isVerified, type DrugDataFile } from '../engine'
-import { emptyState, type ScreenState } from '../screen/state'
+import { emptyState, withPatient, type ScreenState } from '../screen/state'
 import { todayISO } from '../store/age'
 import type { Doctor, Patient } from '../store/types'
 import { Vault } from '../store/vault'
-import { Calculator, withPatient } from './Calculator'
+import { Calculator } from './Calculator'
 import { PRESS, SPRING } from './common'
 import { InstallGate, isIOS, isStandalone, Setup, Unlock } from './Lock'
 import { PatientsScreen } from './Patients'
@@ -188,7 +188,7 @@ export function Shell({ data }: { data: DrugDataFile }) {
                 setPatients(await vault.listPatients())
                 setCalc((c) => (c.inputs.patientId === id ? emptyState : c))
               }}
-              onUse={(p) => { setCalc((c) => withPatient({ ...c, inputs: { ...emptyState.inputs, drugId: c.inputs.drugId, ruleId: c.inputs.ruleId, productId: c.inputs.productId, frequency: c.inputs.frequency, chosenValueText: c.inputs.chosenValueText } }, p)); go('dose') }} />
+              onUse={(p) => { setCalc((c) => withPatient(data, c, p, todayISO())); go('dose') }} />
           )}
           {screen === 'profile' && (
             <ProfileScreen vault={vault} doctor={doctor} onDoctorSaved={setDoctor}

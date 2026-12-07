@@ -15,7 +15,7 @@ export const DoctorSchema = z.object({
   clinicAddress: z.string(),
   contact: z.string(),
   /** PNG data URL of the drawn signature, or null. */
-  signaturePng: z.string().nullable(),
+  signaturePng: z.string().regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/).nullable(),
   updatedAt: z.string(),
 })
 export type Doctor = z.infer<typeof DoctorSchema>

@@ -34,7 +34,9 @@ export function InstallGate({ onContinueAnyway }: { onContinueAnyway: () => void
           <li>Open <strong>DosageRx</strong> from the Home Screen and set your passcode there.</li>
         </ol>
         <p className="fine">Safari can clear a website's data after weeks without use. The Home Screen app is kept.</p>
-        <button type="button" className="text-btn" onClick={onContinueAnyway}>Continue in Safari anyway (testing only)</button>
+        {(import.meta.env.DEV || new URLSearchParams(location.search).has('dev')) && (
+          <button type="button" className="text-btn" onClick={onContinueAnyway}>Continue in Safari anyway (testing only)</button>
+        )}
       </motion.section>
     </div>
   )
