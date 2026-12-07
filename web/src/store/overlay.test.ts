@@ -80,3 +80,15 @@ describe('reference-data overlay', () => {
     expect(await other.getOverlay()).toEqual(o)
   })
 })
+
+describe('overlay edge cases', () => {
+  it('filling an empty rule cap either validates or is refused with a reason', () => {
+    const it2 = refItems(f).find((i) => i.key === 'rule:paracetamol-fever-pain')!
+    const empty = editableFields('rule', it2.item).find((x) => x.value == null)
+    if (!empty) return
+    const o = overrideValue(emptyOverlay(), it2, empty.path, 500, 'Test source', 'Test', 'Dr', AT, it2.item)
+    const m = applyOverlay(f, o)
+    expect(m.applied || m.issues.length > 0).toBe(true)
+    if (m.applied) expect((m.data.rules.find((r) => r.id === 'paracetamol-fever-pain') as Record<string, unknown>)[empty.path]).toBe(500)
+  })
+})

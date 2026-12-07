@@ -17,7 +17,7 @@ const item: RxItem = {
     weightKg: 16.2, ageYears: 5, ageMonths: 5, chosenValue: 15, chosenUnit: 'mg/kg/dose', isManual: false, editedByDoctor: false,
     calculatedQuantity: 10, exceedsCap: false, exceedsRuleMaximum: false, acknowledgedWarnings: [], formula: [], overrideReason: null,
   },
-  unverified: true, dataVersion: '0.2.0', addedAt: '2026-12-08T03:00:00Z',
+  unverified: true, overrides: [], dataVersion: '0.2.0', addedAt: '2026-12-08T03:00:00Z',
 }
 
 const rx: Rx = RxSchema.parse({

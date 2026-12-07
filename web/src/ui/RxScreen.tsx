@@ -188,6 +188,7 @@ function DraftCard({ data, draft, doctor, patient, onSave, onDelete, onFinalize,
           </div>
           <p className="sig">{directions(it, data)}</p>
           {it.calc.overrideReason && <p className="fine">Your reason (kept in the log, not printed): {it.calc.overrideReason}</p>}
+          {it.overrides.length > 0 && <p className="fine">Uses your overridden values: {it.overrides.map((o) => `${o.path} = ${o.value} (${o.source})`).join('; ')}</p>}
           <div className="draft-fields">
             <label className="mini">
               <span>Days</span>

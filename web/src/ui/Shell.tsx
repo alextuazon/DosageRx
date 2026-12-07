@@ -35,7 +35,8 @@ const SCREENS = [
 type ScreenId = (typeof SCREENS)[number]['id']
 
 const fullyVerified = (f: DrugDataFile) =>
-  f.drugs.every(isVerified.drug) && f.rules.every(isVerified.rule) && f.products.every(isVerified.product) && f.roundingProfiles.every(isVerified.profile)
+  f.drugs.every(isVerified.drug) && f.rules.every(isVerified.rule) && f.products.every(isVerified.product) &&
+  f.roundingProfiles.every(isVerified.profile) && isVerified.config(f.weightCheck)
 
 export function Shell({ data: base }: { data: DrugDataFile }) {
   const [vault, setVault] = useState<Vault | null>(null)
@@ -162,7 +163,10 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     const match = patientMatch(calc.inputs, p, today)
     if (!match.ok || !p) return { ok: false, message: match.ok ? 'Choose the saved patient first.' : match.message }
     const now = new Date()
-    const made = makeItem(data, calc.inputs, c, match, reason, now, crypto.randomUUID())
+    const ovs = merged.applied && overlay
+      ? Object.entries(overlay.overrides).flatMap(([key, fields]) => Object.entries(fields).map(([path, o]) => ({ key, path, value: o.value, source: o.source })))
+      : []
+    const made = makeItem(data, calc.inputs, c, match, reason, now, crypto.randomUUID(), ovs)
     if (!made.ok) return made
     const existing = separate ? undefined : [...drafts].reverse().find((d) => d.patientId === p.id)
     const draft: Draft = existing ?? { id: crypto.randomUUID(), patientId: p.id, items: [], createdAt: now.toISOString(), updatedAt: now.toISOString() }
@@ -216,6 +220,12 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </motion.button>
         </div>
+        {screen === 'dose' && merged.issues.length > 0 && (
+          <div className="unverified" role="alert">
+            <strong>YOUR DATA CHANGES ARE OFF</strong>
+            <span>They failed the data check; bundled values in use. See Profile.</span>
+          </div>
+        )}
         {screen === 'dose' && !verified && (
           <div className="unverified" data-testid="unverified-banner">
             <strong>NOT VERIFIED BY A PHYSICIAN</strong>
@@ -276,7 +286,13 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
           {screen === 'profile' && (
             <div className="stack" style={{ paddingTop: 0 }}>
               <RefDataCard vault={vault} base={base} merged={data} overlay={overlay} issues={merged.issues} doctorName={doctor?.fullName ?? ''}
-                onChange={async (o) => { await vault.putOverlay(o); setOverlay(o) }} />
+                onChange={async (o) => {
+                  // Refuse a change that would not pass the data check, before it is stored.
+                  const check = applyOverlay(base, o)
+                  if (check.issues.length) throw new Error(`Not saved: ${check.issues[0]}`)
+                  await vault.putOverlay(o)
+                  setOverlay(o)
+                }} />
             </div>
           )}
         </motion.div>

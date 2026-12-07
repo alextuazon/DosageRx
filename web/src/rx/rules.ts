@@ -68,6 +68,7 @@ export function makeItem(
   overrideReason: string | null,
   now: Date,
   id: string,
+  overrides: RxItem['overrides'] = [],
 ): AddResult {
   const r = c.calculated
   const drug = i.drugId ? Lookup.drug(f, i.drugId) : null
@@ -118,6 +119,7 @@ export function makeItem(
       overrideReason: needsOverrideReason(c) ? reason : null,
     },
     unverified,
+    overrides: overrides.filter((o) => [`drug:${drug.id}`, `rule:${rule.id}`, `product:${product.id}`, `profile:${product.roundingProfileId}`, 'config:weight_check'].includes(o.key)),
     dataVersion: f.dataVersion,
     addedAt: now.toISOString(),
   }

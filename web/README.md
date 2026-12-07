@@ -33,3 +33,28 @@ npm run preview    # serve dist/ to check install and offline
 Every Pages site under one `username.github.io` shares one origin (and so one IndexedDB): use an account
 or organisation that hosts nothing else, or a custom domain. Moving to another address later leaves the
 data and the Face ID passkey behind on the old one.
+
+## Prescriptions (M5)
+
+- Confirm a dose for a **saved patient**, then "Add to prescription". The dose must use the patient's latest saved weight and their age today; otherwise adding is blocked.
+- An over-maximum, manual or edited dose needs a written reason (kept with the record, not printed).
+- Rx tab: drafts (days, total to dispense, note; directions are generated from the dose and cannot be rewritten), finalize, issued list, void.
+- Dangerous drugs (RA 9165) are refused when adding, at finalize, and by the record schema.
+- Antibiotics/anti-infectives/antivirals: one per prescription, valid 1 week counted inclusive of the issue day (COVID-era FDA rule, status unconfirmed; applied as the cautious choice).
+- Finalize and void write the record and a hash-chained log entry in one IndexedDB transaction. The log is tamper-evident, not tamper-proof: someone with the passcode could rebuild it. The short log hash printed on each prescription anchors paper copies.
+- Backups include drafts, prescriptions, voids and the log; restoring an older backup asks for typed confirmation.
+
+## PDF, print, QR (M6)
+
+- "Share PDF" builds an A5 PDF on the phone (pdf-lib, lazy-loaded, precached) and opens the share sheet; falls back to a download. File name `Rx-<serial>.pdf`, no patient name in metadata.
+- "Print" uses the browser's print with print-only styles. Printing from an iOS Home Screen app is unreliable, so Share PDF is the main path.
+- QR is text only: Rx number, verification code, issue date, validity, clinic number, log hash. No URL, no patient data.
+- DRAFT watermark while any value it used is not physician-verified; VOID replaces it once voided.
+
+## Reference data review (M7)
+
+- Profile → Reference data: each drug, rule, product, rounding profile and the weight check, with its source, open TODOs and every value.
+- Verify one item at a time (no "verify all"); override a number with a source and reason. Each action asks for the passcode again (used instead of a separate doctor PIN).
+- Stored in the vault as an overlay over the bundled `drugs.json`, included in backups. Changes that fail the data check are refused when saved.
+- A verification stores the values hash: any later change to the values un-verifies the item. Issued prescriptions stay frozen and record any overridden values they used.
+- Known limitation: an override keeps replacing a value even if a new bundled data version changes it.

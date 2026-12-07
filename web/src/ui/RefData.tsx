@@ -117,6 +117,7 @@ function RefDetail({ it, baseItem, overlay, vault, doctorName, onChange, onBack 
 
   const ask = (p: Pending) => {
     setError(null)
+    if (!doctorName.trim()) return setError('Add your full name in Profile first: it is recorded with each verification and override.')
     try {
       p.run() // check the inputs before asking for the passcode
       setPending(p)
@@ -204,7 +205,8 @@ function RefDetail({ it, baseItem, overlay, vault, doctorName, onChange, onBack 
               I checked these values: verify
             </motion.button>
           </>
-        ) : (
+        ) : null}
+        {overlay.verifications[it.key] && (
           <button type="button" className="text-btn danger-text" onClick={() => ask({ title: 'Remove verification', message: 'This item will show as not verified.', action: 'Remove', run: () => unverifyItem(overlay, it, by, now()) })}>Remove verification</button>
         )}
       </div>
