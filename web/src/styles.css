@@ -270,3 +270,72 @@ input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- M4: shell, nav, sheets, lock, forms ---------- */
+.brand-name { display: inline; }
+@media (max-width: 400px) { .brand-name { display: none; } }
+.segmented { display: flex; background: rgba(15, 42, 46, 0.06); border-radius: 12px; padding: 3px; gap: 2px; }
+.seg {
+  position: relative; border: 0; background: transparent; cursor: pointer; padding: 7px 12px; border-radius: 9px;
+  font-size: 14px; font-weight: 600; color: var(--muted); isolation: isolate; flex: 1;
+}
+.seg[aria-checked='true'], .seg[aria-current='page'] { color: var(--ink); }
+.seg-pill { position: absolute; inset: 0; border-radius: inherit; background: #fff; box-shadow: 0 1px 3px rgba(15, 42, 46, 0.12); z-index: -1; }
+.seg-label { position: relative; }
+.icon-btn {
+  border: 0; background: transparent; cursor: pointer; width: 38px; height: 38px; border-radius: 12px;
+  display: grid; place-items: center; color: var(--accent-ink);
+}
+.icon-btn:hover { background: rgba(14, 140, 127, 0.08); }
+
+.card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chip-btn {
+  border: 0; cursor: pointer; padding: 7px 12px; border-radius: 999px; font-weight: 600; font-size: 14px;
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+.avatar {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 13px;
+}
+.chev { color: var(--muted); font-size: 20px; }
+
+.primary-btn, .secondary-btn, .danger-btn {
+  width: 100%; border: 0; border-radius: 14px; padding: 14px; margin-top: 14px; font-weight: 700; font-size: 16px; cursor: pointer;
+}
+.primary-btn { background: var(--accent); color: #fff; }
+.primary-btn:disabled, .danger-btn:disabled { background: #b7c9c6; color: #fff; cursor: not-allowed; }
+.secondary-btn { background: var(--accent-soft); color: var(--accent-ink); }
+.danger-btn { background: var(--danger); color: #fff; }
+.btn-row { display: flex; gap: 10px; }
+.btn-row > * { flex: 1; }
+
+.warn-text { color: var(--warn); }
+.ok-text { color: var(--ok); }
+.danger-text { color: var(--danger) !important; }
+.notice { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--warn-soft); font-size: 14px; overflow: hidden; }
+.notice.danger { background: var(--danger-soft); }
+
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(15, 42, 46, 0.32); display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: min(560px, 100%); max-height: 88dvh; overflow-y: auto; background: var(--surface);
+  border-radius: 24px 24px 0 0; padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 40px rgba(15, 42, 46, 0.18); overscroll-behavior: contain;
+}
+.sheet-grip { width: 40px; height: 5px; border-radius: 3px; background: #d5e0de; margin: 4px auto 8px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet-head h2 { font-size: 18px; margin: 0; }
+.sheet-body { padding-bottom: 8px; }
+.input-wrap input[type='date'] { min-height: 46px; }
+
+.consent { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.consent-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.consent-check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 1px 0 0; }
+.weights { margin-top: 12px; }
+
+.lock-page { min-height: 100dvh; display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top)) 16px 24px; }
+.lock-card { width: min(420px, 100%); padding: 24px 20px; }
+.lock-brand { text-align: center; margin-bottom: 18px; }
+.lock-brand h1 { font-size: 22px; margin: 12px 0 4px; letter-spacing: -0.01em; }
+.lock-logo { width: 64px; height: 64px; margin: 0 auto; }
+.lock-logo svg { width: 100%; height: 100%; }
+.steps-list { padding-left: 20px; line-height: 1.7; }

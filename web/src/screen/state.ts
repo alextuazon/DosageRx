@@ -49,6 +49,8 @@ export interface Inputs {
   chosenValueText: string
   frequency: FrequencyOption | null
   manualMgText: string
+  /** Saved patient whose details filled the fields, if any. Does not affect the dose. */
+  patientId: string | null
 }
 
 export interface ConfirmState {
@@ -79,6 +81,7 @@ export const emptyInputs: Inputs = {
   chosenValueText: '',
   frequency: null,
   manualMgText: '',
+  patientId: null,
 }
 
 export const emptyConfirm: ConfirmState = { acknowledged: null, finalQuantity: null, confirmed: null, error: null }

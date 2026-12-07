@@ -1,7 +1,7 @@
 import { MotionConfig } from 'motion/react'
 import raw from '../../data/drugs.json'
 import { DrugDataLoadError, loadDrugData, type DrugDataFile } from './engine'
-import { Calculator } from './ui/Calculator'
+import { Shell } from './ui/Shell'
 
 // Load and check the drug data once. If it fails, the calculator does not run at all.
 function load(): { ok: true; data: DrugDataFile } | { ok: false; issues: string[] } {
@@ -18,7 +18,7 @@ export default function App() {
     // reducedMotion="user": with Reduce Motion on, movement is dropped and fades are kept.
     <MotionConfig reducedMotion="user">
       <div className="backdrop" aria-hidden />
-      {loaded.ok ? <Calculator data={loaded.data} /> : <DataFailure issues={loaded.issues} />}
+      {loaded.ok ? <Shell data={loaded.data} /> : <DataFailure issues={loaded.issues} />}
     </MotionConfig>
   )
 }

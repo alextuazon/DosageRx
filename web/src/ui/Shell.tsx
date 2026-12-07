@@ -1,0 +1,201 @@
+// The app around the calculator: vault lock state, the three screens, auto-lock.
+//
+// Auto-lock: 5 minutes without a tap or key, or 1 minute in the background. iOS pauses
+// timers in the background, so the background rule compares timestamps on return.
+// Locking drops the key and every decrypted object, and resets the calculator, because the
+// selected patient's name and weight are personal data too.
+
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
+import { useCallback, useEffect, useState } from 'react'
+import { isVerified, type DrugDataFile } from '../engine'
+import { emptyState, type ScreenState } from '../screen/state'
+import { todayISO } from '../store/age'
+import type { Doctor, Patient } from '../store/types'
+import { Vault } from '../store/vault'
+import { Calculator, withPatient } from './Calculator'
+import { PRESS, SPRING } from './common'
+import { InstallGate, isIOS, isStandalone, Setup, Unlock } from './Lock'
+import { PatientsScreen } from './Patients'
+import { ProfileScreen } from './Profile'
+import { Logo } from './visuals'
+
+const IDLE_MS = 5 * 60_000
+const BACKGROUND_MS = 60_000
+const SCREENS = [
+  { id: 'dose', label: 'Dose' },
+  { id: 'patients', label: 'Patients' },
+  { id: 'profile', label: 'Profile' },
+] as const
+type ScreenId = (typeof SCREENS)[number]['id']
+
+const fullyVerified = (f: DrugDataFile) =>
+  f.drugs.every(isVerified.drug) && f.rules.every(isVerified.rule) && f.products.every(isVerified.product) && f.roundingProfiles.every(isVerified.profile)
+
+export function Shell({ data }: { data: DrugDataFile }) {
+  const [vault, setVault] = useState<Vault | null>(null)
+  const [status, setStatus] = useState<'loading' | 'empty' | 'locked' | 'unlocked' | 'error'>('loading')
+  const [openError, setOpenError] = useState<string | null>(null)
+  const [skipGate, setSkipGate] = useState(false)
+  const [screen, setScreen] = useState<ScreenId>('dose')
+  const [dir, setDir] = useState(1)
+  const [calc, setCalc] = useState<ScreenState>(emptyState)
+  const [doctor, setDoctor] = useState<Doctor | null>(null)
+  const [patients, setPatients] = useState<Patient[]>([])
+  const reduce = useReducedMotion()
+  const [verified] = useState(() => fullyVerified(data))
+
+  const openVault = useCallback(async () => {
+    try {
+      const v = await Vault.open()
+      setVault(v)
+      setStatus(v.status === 'empty' ? 'empty' : 'locked')
+    } catch (e) {
+      setOpenError(e instanceof Error ? e.message : String(e))
+      setStatus('error')
+    }
+  }, [])
+  useEffect(() => { void openVault() }, [openVault])
+
+  const loadRecords = useCallback(async (v: Vault) => {
+    setDoctor(await v.getDoctor())
+    setPatients(await v.listPatients())
+  }, [])
+
+  const lock = useCallback(() => {
+    vault?.lock()
+    setDoctor(null)
+    setPatients([])
+    setCalc(emptyState)
+    setScreen('dose')
+    setStatus((s) => (s === 'unlocked' ? 'locked' : s))
+  }, [vault])
+
+  // Auto-lock.
+  useEffect(() => {
+    if (status !== 'unlocked') return
+    let last = Date.now()
+    let hiddenAt: number | null = null
+    const touch = () => { last = Date.now() }
+    const onVis = () => {
+      if (document.hidden) hiddenAt = Date.now()
+      else if (hiddenAt && Date.now() - hiddenAt >= BACKGROUND_MS) lock()
+      else hiddenAt = null
+    }
+    const t = setInterval(() => { if (Date.now() - last >= IDLE_MS) lock() }, 10_000)
+    const events = ['pointerdown', 'keydown', 'scroll'] as const
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true }))
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(t)
+      events.forEach((e) => window.removeEventListener(e, touch))
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [status, lock])
+
+  const go = (id: ScreenId) => {
+    const from = SCREENS.findIndex((s) => s.id === screen)
+    const to = SCREENS.findIndex((s) => s.id === id)
+    setDir(to >= from ? 1 : -1)
+    setScreen(id)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }
+
+  const onUnlocked = async () => {
+    if (!vault) return
+    await loadRecords(vault)
+    setStatus('unlocked')
+  }
+  const onWiped = async () => {
+    setVault(null)
+    setDoctor(null)
+    setPatients([])
+    setCalc(emptyState)
+    setScreen('dose')
+    setStatus('loading')
+    await openVault()
+  }
+
+  if (status === 'loading') return <div className="lock-page" aria-busy="true" />
+  if (status === 'error')
+    return (
+      <div className="app">
+        <section className="card failure" role="alert">
+          <h1>Storage is not available</h1>
+          <p>DosageRx could not open its encrypted storage on this device, so patient records are off.</p>
+          <p className="fine">{openError} (Lockdown Mode and private browsing block it.)</p>
+        </section>
+      </div>
+    )
+  if (!vault) return null
+  if (status === 'empty') {
+    if (isIOS() && !isStandalone() && !skipGate) return <InstallGate onContinueAnyway={() => setSkipGate(true)} />
+    return <Setup vault={vault} onDone={() => void onUnlocked().then(() => go('profile'))} />
+  }
+  if (status === 'locked') return <Unlock vault={vault} onUnlocked={() => void onUnlocked()} onWiped={() => void onWiped()} />
+
+  const page: Variants = {
+    initial: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * 28 }),
+    animate: { opacity: 1, x: 0, transition: { duration: 0.28, ease: [0.16, 1, 0.3, 1] } },
+    exit: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * -28, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }),
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar glass">
+        <div className="topbar-row">
+          <div className="brand"><Logo /><span className="brand-name">DosageRx</span></div>
+          <div className="spacer" />
+          <nav className="segmented nav" aria-label="Screens">
+            {SCREENS.map((s) => (
+              <motion.button key={s.id} type="button" className="seg" aria-current={screen === s.id ? 'page' : undefined} onClick={() => go(s.id)} {...PRESS}>
+                {screen === s.id && <motion.span layoutId="nav-pill" className="seg-pill" transition={SPRING} />}
+                <span className="seg-label">{s.label}</span>
+              </motion.button>
+            ))}
+          </nav>
+          <motion.button type="button" className="icon-btn" aria-label="Lock now" onClick={lock} {...PRESS}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          </motion.button>
+        </div>
+        {screen === 'dose' && !verified && (
+          <div className="unverified" data-testid="unverified-banner">
+            <strong>NOT VERIFIED BY A PHYSICIAN</strong>
+            <span>Dose data is draft. Not for patient care.</span>
+          </div>
+        )}
+      </header>
+
+      <AnimatePresence mode="wait" custom={dir} initial={false}>
+        <motion.div key={screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
+          {screen === 'dose' && (
+            <Calculator data={data} s={calc} setS={setCalc} patients={patients}
+              onSaveWeight={async (id, kg) => {
+                const p = patients.find((x) => x.id === id)
+                if (!p) return
+                const today = todayISO()
+                const weights = [...p.weights.filter((w) => w.date !== today), { date: today, kg }]
+                const next = { ...p, weights, updatedAt: new Date().toISOString() }
+                await vault.putPatient(next)
+                setPatients((ps) => ps.map((x) => (x.id === id ? next : x)))
+              }} />
+          )}
+          {screen === 'patients' && (
+            <PatientsScreen patients={patients}
+              onSave={async (p) => { await vault.putPatient(p); setPatients(await vault.listPatients()) }}
+              onDelete={async (id) => {
+                await vault.deletePatient(id)
+                setPatients(await vault.listPatients())
+                setCalc((c) => (c.inputs.patientId === id ? emptyState : c))
+              }}
+              onUse={(p) => { setCalc((c) => withPatient({ ...c, inputs: { ...emptyState.inputs, drugId: c.inputs.drugId, ruleId: c.inputs.ruleId, productId: c.inputs.productId, frequency: c.inputs.frequency, chosenValueText: c.inputs.chosenValueText } }, p)); go('dose') }} />
+          )}
+          {screen === 'profile' && (
+            <ProfileScreen vault={vault} doctor={doctor} onDoctorSaved={setDoctor}
+              onDataReplaced={async () => { await loadRecords(vault); setCalc(emptyState) }}
+              onWiped={() => void onWiped()} />
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  )
+}

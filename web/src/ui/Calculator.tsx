@@ -2,7 +2,7 @@
 // Port of CalculatorView.swift. All logic is in ../screen/state.ts; this only draws it.
 
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type Transition } from 'motion/react'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { fmt, isVerified, manualDoseAllowed, mgPerMl, quantityAmount, type DoseResult, type DrugDataFile, type Product } from '../engine'
 import {
   chooseDrug,
@@ -16,7 +16,11 @@ import {
   type Inputs,
   type ScreenState,
 } from '../screen/state'
-import { CheckBox, DoseNumber, Logo, Seal, Syringe, Tablets } from './visuals'
+import { ageFromBirthDate, todayISO } from '../store/age'
+import { latestWeight, patientName, type Patient } from '../store/types'
+import { Sheet } from './common'
+import { ageLabel } from './Patients'
+import { CheckBox, DoseNumber, Seal, Syringe, Tablets } from './visuals'
 
 const SPRING: Transition = { type: 'spring', stiffness: 500, damping: 38 }
 const PRESS = { whileTap: { scale: 0.97 }, transition: { type: 'spring', stiffness: 500, damping: 30 } } as const
@@ -26,8 +30,29 @@ const ENTER = {
   exit: { opacity: 0, y: -6, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } },
 } as const
 
-export function Calculator({ data }: { data: DrugDataFile }) {
-  const [s, setS] = useState<ScreenState>(emptyState)
+/** Fills the patient fields from a saved patient: latest weight, age from birth date today. */
+export function withPatient(s: ScreenState, p: Patient): ScreenState {
+  const a = ageFromBirthDate(p.birthDate, todayISO())
+  const w = latestWeight(p)
+  return {
+    ...s,
+    inputs: {
+      ...s.inputs,
+      patientId: p.id,
+      weightText: w ? fmt(w.kg) : '',
+      yearsText: a ? String(a.years) : '',
+      monthsText: a ? String(a.months) : '',
+    },
+  }
+}
+
+export function Calculator({ data, s, setS, patients, onSaveWeight }: {
+  data: DrugDataFile
+  s: ScreenState
+  setS: Dispatch<SetStateAction<ScreenState>>
+  patients: Patient[]
+  onSaveWeight: (patientId: string, kg: number) => Promise<void>
+}) {
   const v = useMemo(() => view(data, s), [data, s])
   const reduce = useReducedMotion()
   const resultRef = useRef<HTMLDivElement>(null)
@@ -42,24 +67,11 @@ export function Calculator({ data }: { data: DrugDataFile }) {
   }
 
   return (
-    <div className="app">
-      <header className="topbar glass">
-        <div className="topbar-row">
-          <div className="brand"><Logo />DosageRx</div>
-          <div className="spacer" />
-          <motion.button className="text-btn" onClick={newPatient} {...PRESS}>New patient</motion.button>
-        </div>
-        {!(r?.dataVerified ?? false) && (
-          <div className="unverified" data-testid="unverified-banner">
-            <strong>NOT VERIFIED BY A PHYSICIAN</strong>
-            <span>Dose data is draft. Not for patient care.</span>
-          </div>
-        )}
-      </header>
+    <>
 
       <LayoutGroup>
         <main className="stack">
-          <PatientCard s={s} v={v} set={set} />
+          <PatientCard s={s} v={v} set={set} patients={patients} onPick={(p) => setS((st) => withPatient(st, p))} onClear={newPatient} onSaveWeight={onSaveWeight} />
           <DrugCard data={data} s={s} v={v} setS={setS} set={set} />
 
           <AnimatePresence mode="popLayout" initial={false}>
@@ -209,7 +221,7 @@ export function Calculator({ data }: { data: DrugDataFile }) {
           </motion.button>
         )}
       </AnimatePresence>
-    </div>
+    </>
   )
 }
 
@@ -276,11 +288,39 @@ function NumberInput({ label, value, onChange, unit, placeholder = '0', invalid,
 
 // ---------- patient ----------
 
-function PatientCard({ s, v, set }: { s: ScreenState; v: View; set: SetInput }) {
+function PatientCard({ s, v, set, patients, onPick, onClear, onSaveWeight }: {
+  s: ScreenState; v: View; set: SetInput; patients: Patient[]
+  onPick: (p: Patient) => void; onClear: () => void; onSaveWeight: (patientId: string, kg: number) => Promise<void>
+}) {
   const i = s.inputs
+  const [picking, setPicking] = useState(false)
+  const [savedNote, setSavedNote] = useState(false)
+  const chosen = i.patientId ? patients.find((p) => p.id === i.patientId) ?? null : null
+  const latest = chosen ? latestWeight(chosen) : null
+  const typedKg = v.patient?.weightKg ?? null
+  const weightChanged = chosen && typedKg != null && (!latest || Math.abs(latest.kg - typedKg) > 1e-9)
+  const hasInput = !!(i.weightText || i.yearsText || i.monthsText || i.heightText || chosen)
   return (
     <motion.section layout="position" className="card" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>
-      <h2 className="card-title"><StepBadge n={1} done={!!v.patient} />Patient</h2>
+      <div className="card-title-row">
+        <h2 className="card-title" style={{ margin: 0 }}><StepBadge n={1} done={!!v.patient} />Patient</h2>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {patients.length > 0 && <motion.button type="button" className="chip-btn" onClick={() => setPicking(true)} {...PRESS}>Saved patients</motion.button>}
+          {hasInput && <motion.button type="button" className="text-btn" onClick={onClear} {...PRESS}>Clear</motion.button>}
+        </div>
+      </div>
+      <AnimatePresence initial={false}>
+        {chosen && (
+          <motion.div key={chosen.id} className="drug-picked" style={{ marginTop: 12 }} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <span className="avatar" aria-hidden>{chosen.firstName.charAt(0)}{chosen.lastName.charAt(0)}</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="name" style={{ fontSize: 16 }}>{patientName(chosen)}</div>
+              <div className="fine">{ageLabel(chosen.birthDate)} · born {chosen.birthDate}{latest ? ` · last weight ${fmt(latest.kg)} kg on ${latest.date}` : ''}</div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div style={{ height: 12 }} />
       <div className="fields">
         <div className="field">
           <span className="label">Weight</span>
@@ -311,6 +351,31 @@ function PatientCard({ s, v, set }: { s: ScreenState; v: View; set: SetInput }) 
           </motion.p>
         )}
       </AnimatePresence>
+      <AnimatePresence initial={false}>
+        {weightChanged && (
+          <motion.button key="saveweight" type="button" className="chip-btn" style={{ marginTop: 10 }}
+            initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            onClick={async () => { await onSaveWeight(chosen.id, typedKg); setSavedNote(true); setTimeout(() => setSavedNote(false), 2000) }}>
+            Save {fmt(typedKg)} kg as today's weight
+          </motion.button>
+        )}
+        {savedNote && !weightChanged && (
+          <motion.p key="savednote" className="fine ok-text" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>Weight saved.</motion.p>
+        )}
+      </AnimatePresence>
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Saved patients">
+        <div className="options">
+          {patients.map((p) => (
+            <motion.button key={p.id} type="button" className="option" whileTap={{ scale: 0.98 }} onClick={() => { onPick(p); setPicking(false) }}>
+              <span className="avatar" aria-hidden>{p.firstName.charAt(0)}{p.lastName.charAt(0)}</span>
+              <span className="grow">
+                <div style={{ fontWeight: 600 }}>{patientName(p)}</div>
+                <div className="sub">{ageLabel(p.birthDate)}{latestWeight(p) ? ` · ${fmt(latestWeight(p)!.kg)} kg` : ''}</div>
+              </span>
+            </motion.button>
+          ))}
+        </div>
+      </Sheet>
     </motion.section>
   )
 }
