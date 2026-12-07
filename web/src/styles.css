@@ -404,3 +404,13 @@ input { font: inherit; }
 .rx-void-stamp { font-size: min(96px, 28cqw); color: rgba(194, 48, 42, 0.22); }
 .patient-rx { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
 .rx-row.static { cursor: default; }
+
+/* ---------- M6: print only the prescription ---------- */
+@media print {
+  @page { size: A5; margin: 10mm; }
+  body * { visibility: hidden !important; }
+  .rx-doc, .rx-doc * { visibility: visible !important; }
+  .rx-doc { position: fixed; left: 0; top: 0; width: 100%; border: none; border-radius: 0; padding: 0; box-shadow: none; }
+  .rx-doc, .rx-doc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .backdrop, .scrim { background: none !important; backdrop-filter: none !important; }
+}

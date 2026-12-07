@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { fmt, type DrugDataFile } from '../engine'
 import { shortHash } from '../rx/chain'
+import { qrDataUrl, qrMatrix, qrText } from '../rx/qr'
 import { directions, finalizeCheck, suggestedTotal } from '../rx/rules'
 import type { Draft, Rx, RxItem, Void } from '../rx/types'
 import { todayISO } from '../store/age'
@@ -13,7 +14,32 @@ import type { RxBook } from '../store/vault'
 import { ENTER, PRESS, Sheet, TypeToConfirm } from './common'
 import { RxDocument } from './RxDocument'
 
-export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, onDeleteDraft, onFinalize, onVoid, onPrint, onGoProfile }: {
+/** Builds the PDF (lazily loaded) and hands it to the share sheet; falls back to a download. */
+async function sharePdf(rx: Rx, data: DrugDataFile, voided: Void | null, logHash: string | null): Promise<string> {
+  const { rxPdf, pdfFileName } = await import('../rx/pdf')
+  const bytes = await rxPdf(rx, { data, voided, logHash })
+  const name = pdfFileName(rx)
+  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' })
+  const file = new File([blob], name, { type: 'application/pdf' })
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: `Prescription ${rx.serial}` })
+      return 'Shared.'
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return ''
+      throw e
+    }
+  }
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return `Saved ${name}.`
+}
+
+export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, onDeleteDraft, onFinalize, onVoid, onGoProfile }: {
   data: DrugDataFile
   drafts: Draft[]
   book: RxBook | null
@@ -23,7 +49,6 @@ export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, on
   onDeleteDraft: (id: string) => Promise<void>
   onFinalize: (d: Draft) => Promise<Rx>
   onVoid: (rxId: string, reason: string) => Promise<void>
-  onPrint?: (rx: Rx) => void
   onGoProfile: () => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -84,7 +109,7 @@ export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, on
       <Sheet open={openRx !== null} onClose={() => setOpen(null)} title={openRx ? `Rx ${openRx.serial}` : 'Prescription'}>
         {openRx && (
           <IssuedView rx={openRx} data={data} voided={voids.get(openRx.id) ?? null} logHash={hashFor.get(openRx.id) ?? null}
-            onVoid={(reason) => onVoid(openRx.id, reason)} onPrint={onPrint ? () => onPrint(openRx) : undefined} />
+            onVoid={(reason) => onVoid(openRx.id, reason)} />
         )}
       </Sheet>
     </main>
@@ -220,16 +245,37 @@ function DraftCard({ data, draft, doctor, patient, onSave, onDelete, onFinalize,
   )
 }
 
-function IssuedView({ rx, data, voided, logHash, onVoid, onPrint }: {
-  rx: Rx; data: DrugDataFile; voided: Void | null; logHash: string | null; onVoid: (reason: string) => Promise<void>; onPrint?: () => void
+function IssuedView({ rx, data, voided, logHash, onVoid }: {
+  rx: Rx; data: DrugDataFile; voided: Void | null; logHash: string | null; onVoid: (reason: string) => Promise<void>
 }) {
+  const qr = useMemo(() => qrDataUrl(qrMatrix(qrText(rx, logHash))), [rx, logHash])
+  const [busy, setBusy] = useState(false)
+  const [shareMsg, setShareMsg] = useState<string | null>(null)
+  const share = async () => {
+    setBusy(true)
+    setShareMsg(null)
+    try {
+      setShareMsg(await sharePdf(rx, data, voided, logHash))
+    } catch (e) {
+      setShareMsg(`Could not make the PDF: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
   const [voiding, setVoiding] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   return (
     <div>
-      <div className="rx-doc-wrap"><RxDocument rx={rx} data={data} voided={voided} logHash={logHash} /></div>
-      {onPrint && !voided && <motion.button type="button" className="primary-btn" onClick={onPrint} {...PRESS}>Print or share PDF</motion.button>}
+      <div className="rx-doc-wrap"><RxDocument rx={rx} data={data} voided={voided} logHash={logHash} qr={qr} /></div>
+      <div className="btn-row">
+        <motion.button type="button" className="primary-btn" disabled={busy} onClick={() => void share()} {...PRESS}>
+          {busy ? 'Making PDF…' : voided ? 'Share PDF (marked VOID)' : 'Share PDF'}
+        </motion.button>
+        <motion.button type="button" className="secondary-btn" onClick={() => window.print()} {...PRESS}>Print</motion.button>
+      </div>
+      {shareMsg && <p className="fine">{shareMsg}</p>}
+      {rx.usedUnverifiedData && !voided && <p className="fine">Marked DRAFT because the reference values are not yet verified (Profile → Reference data).</p>}
       {!voided && (
         <div style={{ marginTop: 14 }}>
           <button type="button" className="text-btn danger-text" onClick={() => setVoiding(!voiding)}>Void this prescription…</button>
