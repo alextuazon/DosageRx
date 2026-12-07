@@ -1,164 +1,323 @@
 {
   "schema_version": 1,
-  "data_version": "0.1.0",
+  "data_version": "0.2.0",
   "generated_on": "2026-12-07",
   "disclaimer": "SEED DATA ONLY. Values come from a medical student's research notes, the 2021 PH pediatric CAP guideline (partly read) and the PNF 8th ed. EML (strengths only). NOTHING here is verified by a physician. Every rule and product ships verified=false. Do not use for patient care until Doc Yee has reviewed and verified each item.",
-
+  "weight_check": {
+    "method": "apls_age_formula",
+    "min_age_months": 0,
+    "max_age_months": 144,
+    "implausible_low_ratio": 0.5,
+    "implausible_high_ratio": 2.0,
+    "heavy_ratio": 1.5,
+    "reference": {
+      "name": "APLS weight-for-age estimation formulas: <12 months 0.5 x months + 4; 1-5 years 2 x years + 8; 6-12 years 3 x years + 7",
+      "url": null,
+      "section": null
+    },
+    "verification": {
+      "verified": false,
+      "verified_by": null,
+      "verified_on": null,
+      "values_hash": null
+    },
+    "todos": [
+      "TODO(reference.url): formulas written from memory; verify against the APLS manual. Consider WHO growth charts instead.",
+      "TODO(implausible_low_ratio, implausible_high_ratio, heavy_ratio): thresholds are a developer choice, not from a source. Doc Yee to set."
+    ]
+  },
   "drugs": [
     {
       "id": "paracetamol",
       "generic_name": "Paracetamol",
-      "brand_names": ["Biogesic", "Tempra", "Calpol"],
-      "synonyms": ["acetaminophen"],
+      "brand_names": [
+        "Biogesic",
+        "Tempra",
+        "Calpol"
+      ],
+      "synonyms": [
+        "acetaminophen"
+      ],
       "drug_class": "analgesic / antipyretic",
       "is_anti_infective": false,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
       "notes": [],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "ibuprofen",
       "generic_name": "Ibuprofen",
-      "brand_names": ["Advil", "Dolan FP", "Medicol"],
+      "brand_names": [
+        "Advil",
+        "Dolan FP",
+        "Medicol"
+      ],
       "synonyms": [],
       "drug_class": "NSAID",
       "is_anti_infective": false,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
       "notes": [],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "amoxicillin",
       "generic_name": "Amoxicillin",
-      "brand_names": ["Amoxil", "Himox"],
-      "synonyms": ["amoxycillin"],
+      "brand_names": [
+        "Amoxil",
+        "Himox"
+      ],
+      "synonyms": [
+        "amoxycillin"
+      ],
       "drug_class": "antibiotic (penicillin)",
       "is_anti_infective": true,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
       "notes": [],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "co-amoxiclav",
       "generic_name": "Co-amoxiclav (amoxicillin + clavulanic acid)",
-      "brand_names": ["Augmentin", "Curam"],
-      "synonyms": ["amoxicillin clavulanate", "amoxicillin-clavulanic acid", "amoxiclav"],
+      "brand_names": [
+        "Augmentin",
+        "Curam"
+      ],
+      "synonyms": [
+        "amoxicillin clavulanate",
+        "amoxicillin-clavulanic acid",
+        "amoxiclav"
+      ],
       "drug_class": "antibiotic (penicillin + beta-lactamase inhibitor)",
       "is_anti_infective": true,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
-      "notes": ["Dosed by the AMOXICILLIN component. Clavulanic acid is checked against its own limit using the product ratio."],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "notes": [
+        "Dosed by the AMOXICILLIN component. Clavulanic acid is checked against its own limit using the product ratio."
+      ],
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "cefuroxime",
       "generic_name": "Cefuroxime",
-      "brand_names": ["Zinnat"],
-      "synonyms": ["cefuroxime axetil"],
+      "brand_names": [
+        "Zinnat"
+      ],
+      "synonyms": [
+        "cefuroxime axetil"
+      ],
       "drug_class": "antibiotic (2nd-generation cephalosporin)",
       "is_anti_infective": true,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
       "notes": [],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "azithromycin",
       "generic_name": "Azithromycin",
-      "brand_names": ["Zithromax"],
+      "brand_names": [
+        "Zithromax"
+      ],
       "synonyms": [],
       "drug_class": "antibiotic (macrolide)",
       "is_anti_infective": true,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
-      "pnf_flags": ["(B) on 500 mg tablet: List B, in vivo bioequivalence study required (not a prescribing restriction)."],
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "pnf_flags": [
+        "(B) on 500 mg tablet: List B, in vivo bioequivalence study required (not a prescribing restriction)."
+      ],
       "notes": [],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "clarithromycin",
       "generic_name": "Clarithromycin",
-      "brand_names": ["Klaricid"],
+      "brand_names": [
+        "Klaricid"
+      ],
       "synonyms": [],
       "drug_class": "antibiotic (macrolide)",
       "is_anti_infective": true,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
       "notes": [],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "cetirizine",
       "generic_name": "Cetirizine",
-      "brand_names": ["Virlix", "Zyrtec"],
-      "synonyms": ["cetirizine dihydrochloride"],
+      "brand_names": [
+        "Virlix",
+        "Zyrtec"
+      ],
+      "synonyms": [
+        "cetirizine dihydrochloride"
+      ],
       "drug_class": "antihistamine (2nd generation)",
       "is_anti_infective": false,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
-      "notes": ["PNF lists 1 mg/mL, 2.5 mg/mL and 10 mg/mL liquids: a 10-fold mix-up is possible. Product picker must show mg/mL clearly."],
-      "todos": ["TODO(renally_cleared): not stated in research doc.", "TODO(brand_names): brand list from memory; verify."]
+      "notes": [
+        "PNF lists 1 mg/mL, 2.5 mg/mL and 10 mg/mL liquids: a 10-fold mix-up is possible. Product picker must show mg/mL clearly."
+      ],
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc.",
+        "TODO(brand_names): brand list from memory; verify."
+      ]
     },
     {
       "id": "zinc",
       "generic_name": "Zinc",
       "brand_names": [],
-      "synonyms": ["zinc sulfate", "zinc gluconate"],
+      "synonyms": [
+        "zinc sulfate",
+        "zinc gluconate"
+      ],
       "drug_class": "mineral supplement",
       "is_anti_infective": false,
       "controlled": "none",
       "renally_cleared": null,
       "in_pnf": true,
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "pnf_flags": [],
-      "notes": ["All zinc strengths are mg of ELEMENTAL zinc, not of the salt."],
-      "todos": ["TODO(renally_cleared): not stated in research doc."]
+      "notes": [
+        "All zinc strengths are mg of ELEMENTAL zinc, not of the salt."
+      ],
+      "todos": [
+        "TODO(renally_cleared): not stated in research doc."
+      ]
     }
   ],
-
   "rounding_profiles": [
     {
       "kind": "volume",
       "id": "oral-liquid-tiered",
       "name": "Oral liquid, tiered by volume",
       "tiers": [
-        { "max_ml": 1, "max_inclusive": false, "step_ml": 0.01 },
-        { "max_ml": 3, "max_inclusive": true, "step_ml": 0.1 },
-        { "max_ml": 5, "max_inclusive": true, "step_ml": 0.1 },
-        { "max_ml": null, "max_inclusive": true, "step_ml": 0.5 }
+        {
+          "max_ml": 1,
+          "max_inclusive": false,
+          "step_ml": 0.01
+        },
+        {
+          "max_ml": 3,
+          "max_inclusive": true,
+          "step_ml": 0.1
+        },
+        {
+          "max_ml": 5,
+          "max_inclusive": true,
+          "step_ml": 0.1
+        },
+        {
+          "max_ml": null,
+          "max_inclusive": true,
+          "step_ml": 0.5
+        }
       ],
       "reference": {
         "name": "User-supplied table 'Standard Philippine Clinical Rounding Rules' (data/sources/rounding-table-user-supplied.png)",
         "url": null,
         "section": null
       },
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
       "todos": [
         "TODO(source): table has no citation; tiers resemble injection-syringe conventions. Confirm with Doc Yee which oral syringes/cups he uses.",
         "TODO(tier over 3 to 5 mL): table says 0.1 or 0.2 mL to match syringe markings; 0.1 used.",
@@ -171,77 +330,1267 @@
       "name": "Tablets: halves if scored, else whole",
       "scored_step": 0.5,
       "unscored_step": 1,
-      "reference": { "name": "Convention (not from a source)", "url": null, "section": null },
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null },
-      "todos": ["TODO(source): confirm tablet-splitting policy with Doc Yee."]
+      "reference": {
+        "name": "Convention (not from a source)",
+        "url": null,
+        "section": null
+      },
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(source): confirm tablet-splitting policy with Doc Yee."
+      ]
     }
   ],
-
   "products": [
-    { "id": "paracetamol-syrup-120-per-5", "drug_id": "paracetamol", "form": "syrup", "label_text": "120 mg/5 mL syrup/suspension", "strength_basis": "paracetamol", "strength": { "kind": "per_volume", "amount_mg": 120, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "PNF prints '120 mg/5 mL (125 mg/5 mL)' as one entry; 125 mg/5 mL is a separate product."] },
-    { "id": "paracetamol-syrup-125-per-5", "drug_id": "paracetamol", "form": "syrup", "label_text": "125 mg/5 mL syrup/suspension", "strength_basis": "paracetamol", "strength": { "kind": "per_volume", "amount_mg": 125, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "paracetamol-syrup-250-per-5", "drug_id": "paracetamol", "form": "syrup", "label_text": "250 mg/5 mL syrup/suspension", "strength_basis": "paracetamol", "strength": { "kind": "per_volume", "amount_mg": 250, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "paracetamol-drops-100-per-1", "drug_id": "paracetamol", "form": "drops", "label_text": "100 mg/mL drops", "strength_basis": "paracetamol", "strength": { "kind": "per_volume", "amount_mg": 100, "per_ml": 1 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "paracetamol-tab-300", "drug_id": "paracetamol", "form": "tablet", "label_text": "300 mg tablet", "strength_basis": "paracetamol", "strength": { "kind": "per_unit", "amount_mg": 300 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-    { "id": "paracetamol-tab-500", "drug_id": "paracetamol", "form": "tablet", "label_text": "500 mg tablet", "strength_basis": "paracetamol", "strength": { "kind": "per_unit", "amount_mg": 500 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-
-    { "id": "ibuprofen-susp-100-per-5", "drug_id": "ibuprofen", "form": "suspension", "label_text": "100 mg/5 mL syrup/suspension", "strength_basis": "ibuprofen", "strength": { "kind": "per_volume", "amount_mg": 100, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "ibuprofen-susp-200-per-5", "drug_id": "ibuprofen", "form": "suspension", "label_text": "200 mg/5 mL suspension", "strength_basis": "ibuprofen", "strength": { "kind": "per_volume", "amount_mg": 200, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "ibuprofen-tab-200", "drug_id": "ibuprofen", "form": "tablet", "label_text": "200 mg tablet", "strength_basis": "ibuprofen", "strength": { "kind": "per_unit", "amount_mg": 200 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-    { "id": "ibuprofen-tab-400", "drug_id": "ibuprofen", "form": "tablet", "label_text": "400 mg tablet", "strength_basis": "ibuprofen", "strength": { "kind": "per_unit", "amount_mg": 400 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-
-    { "id": "amoxicillin-drops-100-per-1", "drug_id": "amoxicillin", "form": "drops", "label_text": "100 mg/mL granules/powder for drops (suspension)", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 100, "per_ml": 1 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "amoxicillin-susp-125-per-5", "drug_id": "amoxicillin", "form": "suspension", "label_text": "125 mg/5 mL powder for suspension", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 125, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": false, "pnf_edition": null, "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."] },
-    { "id": "amoxicillin-susp-250-per-5", "drug_id": "amoxicillin", "form": "suspension", "label_text": "250 mg/5 mL granules/powder for suspension", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 250, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "amoxicillin-susp-500-per-5", "drug_id": "amoxicillin", "form": "suspension", "label_text": "500 mg/5 mL powder for suspension", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 500, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": false, "pnf_edition": null, "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."] },
-    { "id": "amoxicillin-cap-250", "drug_id": "amoxicillin", "form": "capsule", "label_text": "250 mg capsule", "strength_basis": "amoxicillin", "strength": { "kind": "per_unit", "amount_mg": 250 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "amoxicillin-cap-500", "drug_id": "amoxicillin", "form": "capsule", "label_text": "500 mg capsule", "strength_basis": "amoxicillin", "strength": { "kind": "per_unit", "amount_mg": 500 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-
-    { "id": "co-amoxiclav-susp-200-28-5-per-5", "drug_id": "co-amoxiclav", "form": "suspension", "label_text": "200 mg + 28.5 mg per 5 mL powder for suspension (7:1)", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 200, "per_ml": 5 }, "clavulanate_mg": 28.5, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "co-amoxiclav-susp-400-57-per-5", "drug_id": "co-amoxiclav", "form": "suspension", "label_text": "400 mg + 57 mg per 5 mL powder for suspension (7:1)", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 400, "per_ml": 5 }, "clavulanate_mg": 57, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "co-amoxiclav-susp-600-42-9-per-5", "drug_id": "co-amoxiclav", "form": "suspension", "label_text": "600 mg + 42.9 mg per 5 mL powder for suspension (14:1)", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 600, "per_ml": 5 }, "clavulanate_mg": 42.9, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "co-amoxiclav-susp-125-31-25-per-5", "drug_id": "co-amoxiclav", "form": "suspension", "label_text": "125 mg + 31.25 mg per 5 mL powder for suspension (4:1)", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 125, "per_ml": 5 }, "clavulanate_mg": 31.25, "scored": null, "in_pnf": false, "pnf_edition": null, "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."] },
-    { "id": "co-amoxiclav-susp-250-62-5-per-5", "drug_id": "co-amoxiclav", "form": "suspension", "label_text": "250 mg + 62.5 mg per 5 mL powder for suspension (4:1)", "strength_basis": "amoxicillin", "strength": { "kind": "per_volume", "amount_mg": 250, "per_ml": 5 }, "clavulanate_mg": 62.5, "scored": null, "in_pnf": false, "pnf_edition": null, "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."] },
-    { "id": "co-amoxiclav-tab-500-125", "drug_id": "co-amoxiclav", "form": "tablet", "label_text": "500 mg + 125 mg tablet (4:1)", "strength_basis": "amoxicillin", "strength": { "kind": "per_unit", "amount_mg": 500 }, "clavulanate_mg": 125, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-    { "id": "co-amoxiclav-tab-875-125", "drug_id": "co-amoxiclav", "form": "tablet", "label_text": "875 mg + 125 mg tablet (7:1)", "strength_basis": "amoxicillin", "strength": { "kind": "per_unit", "amount_mg": 875 }, "clavulanate_mg": 125, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-
-    { "id": "cefuroxime-susp-125-per-5", "drug_id": "cefuroxime", "form": "suspension", "label_text": "125 mg/5 mL granules for suspension (as axetil)", "strength_basis": "cefuroxime", "strength": { "kind": "per_volume", "amount_mg": 125, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "cefuroxime-susp-250-per-5", "drug_id": "cefuroxime", "form": "suspension", "label_text": "250 mg/5 mL granules for suspension (as axetil)", "strength_basis": "cefuroxime", "strength": { "kind": "per_volume", "amount_mg": 250, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "cefuroxime-tab-500", "drug_id": "cefuroxime", "form": "tablet", "label_text": "500 mg tablet (as axetil)", "strength_basis": "cefuroxime", "strength": { "kind": "per_unit", "amount_mg": 500 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-
-    { "id": "azithromycin-susp-200-per-5", "drug_id": "azithromycin", "form": "suspension", "label_text": "200 mg/5 mL powder for suspension", "strength_basis": "azithromycin", "strength": { "kind": "per_volume", "amount_mg": 200, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "azithromycin-cap-250", "drug_id": "azithromycin", "form": "capsule", "label_text": "250 mg capsule", "strength_basis": "azithromycin", "strength": { "kind": "per_unit", "amount_mg": 250 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "azithromycin-tab-250", "drug_id": "azithromycin", "form": "tablet", "label_text": "250 mg tablet", "strength_basis": "azithromycin", "strength": { "kind": "per_unit", "amount_mg": 250 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-    { "id": "azithromycin-tab-500", "drug_id": "azithromycin", "form": "tablet", "label_text": "500 mg tablet", "strength_basis": "azithromycin", "strength": { "kind": "per_unit", "amount_mg": 500 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-
-    { "id": "clarithromycin-susp-125-per-5", "drug_id": "clarithromycin", "form": "suspension", "label_text": "125 mg/5 mL granules/powder for suspension", "strength_basis": "clarithromycin", "strength": { "kind": "per_volume", "amount_mg": 125, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "clarithromycin-susp-250-per-5", "drug_id": "clarithromycin", "form": "suspension", "label_text": "250 mg/5 mL granules/powder for suspension", "strength_basis": "clarithromycin", "strength": { "kind": "per_volume", "amount_mg": 250, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "clarithromycin-tab-250", "drug_id": "clarithromycin", "form": "tablet", "label_text": "250 mg tablet", "strength_basis": "clarithromycin", "strength": { "kind": "per_unit", "amount_mg": 250 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-    { "id": "clarithromycin-tab-500", "drug_id": "clarithromycin", "form": "tablet", "label_text": "500 mg tablet", "strength_basis": "clarithromycin", "strength": { "kind": "per_unit", "amount_mg": 500 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-
-    { "id": "cetirizine-soln-1-per-1", "drug_id": "cetirizine", "form": "solution", "label_text": "1 mg/mL solution", "strength_basis": "cetirizine dihydrochloride", "strength": { "kind": "per_volume", "amount_mg": 1, "per_ml": 1 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "cetirizine-syrup-5-per-5", "drug_id": "cetirizine", "form": "syrup", "label_text": "5 mg/5 mL syrup", "strength_basis": "cetirizine dihydrochloride", "strength": { "kind": "per_volume", "amount_mg": 5, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "cetirizine-drops-2-5-per-1", "drug_id": "cetirizine", "form": "drops", "label_text": "2.5 mg/mL syrup (oral drops)", "strength_basis": "cetirizine dihydrochloride", "strength": { "kind": "per_volume", "amount_mg": 2.5, "per_ml": 1 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "cetirizine-drops-10-per-1", "drug_id": "cetirizine", "form": "drops", "label_text": "10 mg/mL drops", "strength_basis": "cetirizine dihydrochloride", "strength": { "kind": "per_volume", "amount_mg": 10, "per_ml": 1 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "10x stronger than the 1 mg/mL solution: high mix-up risk."] },
-    { "id": "cetirizine-tab-10", "drug_id": "cetirizine", "form": "tablet", "label_text": "10 mg tablet", "strength_basis": "cetirizine dihydrochloride", "strength": { "kind": "per_unit", "amount_mg": 10 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-
-    { "id": "zinc-drops-10-per-1", "drug_id": "zinc", "form": "drops", "label_text": "solution (equiv. to 10 mg elemental zinc/mL) drops (as sulfate monohydrate)", "strength_basis": "elemental zinc", "strength": { "kind": "per_volume", "amount_mg": 10, "per_ml": 1 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "zinc-syrup-sulfate-20-per-5", "drug_id": "zinc", "form": "syrup", "label_text": "solution (equiv. to 20 mg elemental zinc/5 mL) syrup (as sulfate monohydrate)", "strength_basis": "elemental zinc", "strength": { "kind": "per_volume", "amount_mg": 20, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "zinc-syrup-gluconate-10-per-5", "drug_id": "zinc", "form": "syrup", "label_text": "70 mg/5 mL syrup (equivalent to 10 mg elemental zinc) (as gluconate)", "strength_basis": "elemental zinc", "strength": { "kind": "per_volume", "amount_mg": 10, "per_ml": 5 }, "clavulanate_mg": null, "scored": null, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "oral-liquid-tiered", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products."] },
-    { "id": "zinc-disp-tab-20", "drug_id": "zinc", "form": "dispersible_tablet", "label_text": "88 mg dispersible tablet (equivalent to 20 mg zinc) (as sulfate)", "strength_basis": "elemental zinc", "strength": { "kind": "per_unit", "amount_mg": 20 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): dispersible tablets may be dissolved and half given; confirm whether to allow halves."] },
-    { "id": "zinc-chew-tab-10", "drug_id": "zinc", "form": "chewable_tablet", "label_text": "chewable tablet (equiv. to 10 mg elemental zinc) (as gluconate)", "strength_basis": "elemental zinc", "strength": { "kind": "per_unit", "amount_mg": 10 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] },
-    { "id": "zinc-tab-30", "drug_id": "zinc", "form": "tablet", "label_text": "tablet (equiv. to 30 mg elemental zinc) (as gluconate trihydrate)", "strength_basis": "elemental zinc", "strength": { "kind": "per_unit", "amount_mg": 30 }, "clavulanate_mg": null, "scored": false, "in_pnf": true, "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)", "fda_registration": null, "rounding_profile_id": "tablet-halves", "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }, "todos": ["TODO(fda_registration): check against PH FDA registered products.", "TODO(scored): unknown; set false until checked."] }
+    {
+      "id": "paracetamol-syrup-120-per-5",
+      "drug_id": "paracetamol",
+      "form": "syrup",
+      "label_text": "120 mg/5 mL syrup/suspension",
+      "strength_basis": "paracetamol",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 120,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "PNF prints '120 mg/5 mL (125 mg/5 mL)' as one entry; 125 mg/5 mL is a separate product."
+      ]
+    },
+    {
+      "id": "paracetamol-syrup-125-per-5",
+      "drug_id": "paracetamol",
+      "form": "syrup",
+      "label_text": "125 mg/5 mL syrup/suspension",
+      "strength_basis": "paracetamol",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 125,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "paracetamol-syrup-250-per-5",
+      "drug_id": "paracetamol",
+      "form": "syrup",
+      "label_text": "250 mg/5 mL syrup/suspension",
+      "strength_basis": "paracetamol",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 250,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "paracetamol-drops-100-per-1",
+      "drug_id": "paracetamol",
+      "form": "drops",
+      "label_text": "100 mg/mL drops",
+      "strength_basis": "paracetamol",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 100,
+        "per_ml": 1
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "paracetamol-tab-300",
+      "drug_id": "paracetamol",
+      "form": "tablet",
+      "label_text": "300 mg tablet",
+      "strength_basis": "paracetamol",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 300
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "paracetamol-tab-500",
+      "drug_id": "paracetamol",
+      "form": "tablet",
+      "label_text": "500 mg tablet",
+      "strength_basis": "paracetamol",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 500
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "ibuprofen-susp-100-per-5",
+      "drug_id": "ibuprofen",
+      "form": "suspension",
+      "label_text": "100 mg/5 mL syrup/suspension",
+      "strength_basis": "ibuprofen",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 100,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "ibuprofen-susp-200-per-5",
+      "drug_id": "ibuprofen",
+      "form": "suspension",
+      "label_text": "200 mg/5 mL suspension",
+      "strength_basis": "ibuprofen",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 200,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "ibuprofen-tab-200",
+      "drug_id": "ibuprofen",
+      "form": "tablet",
+      "label_text": "200 mg tablet",
+      "strength_basis": "ibuprofen",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 200
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "ibuprofen-tab-400",
+      "drug_id": "ibuprofen",
+      "form": "tablet",
+      "label_text": "400 mg tablet",
+      "strength_basis": "ibuprofen",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 400
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "amoxicillin-drops-100-per-1",
+      "drug_id": "amoxicillin",
+      "form": "drops",
+      "label_text": "100 mg/mL granules/powder for drops (suspension)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 100,
+        "per_ml": 1
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "amoxicillin-susp-125-per-5",
+      "drug_id": "amoxicillin",
+      "form": "suspension",
+      "label_text": "125 mg/5 mL powder for suspension",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 125,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": false,
+      "pnf_edition": null,
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."
+      ]
+    },
+    {
+      "id": "amoxicillin-susp-250-per-5",
+      "drug_id": "amoxicillin",
+      "form": "suspension",
+      "label_text": "250 mg/5 mL granules/powder for suspension",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 250,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "amoxicillin-susp-500-per-5",
+      "drug_id": "amoxicillin",
+      "form": "suspension",
+      "label_text": "500 mg/5 mL powder for suspension",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 500,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": false,
+      "pnf_edition": null,
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."
+      ]
+    },
+    {
+      "id": "amoxicillin-cap-250",
+      "drug_id": "amoxicillin",
+      "form": "capsule",
+      "label_text": "250 mg capsule",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 250
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "amoxicillin-cap-500",
+      "drug_id": "amoxicillin",
+      "form": "capsule",
+      "label_text": "500 mg capsule",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 500
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "co-amoxiclav-susp-200-28-5-per-5",
+      "drug_id": "co-amoxiclav",
+      "form": "suspension",
+      "label_text": "200 mg + 28.5 mg per 5 mL powder for suspension (7:1)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 200,
+        "per_ml": 5
+      },
+      "clavulanate_mg": 28.5,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "co-amoxiclav-susp-400-57-per-5",
+      "drug_id": "co-amoxiclav",
+      "form": "suspension",
+      "label_text": "400 mg + 57 mg per 5 mL powder for suspension (7:1)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 400,
+        "per_ml": 5
+      },
+      "clavulanate_mg": 57,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "co-amoxiclav-susp-600-42-9-per-5",
+      "drug_id": "co-amoxiclav",
+      "form": "suspension",
+      "label_text": "600 mg + 42.9 mg per 5 mL powder for suspension (14:1)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 600,
+        "per_ml": 5
+      },
+      "clavulanate_mg": 42.9,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "co-amoxiclav-susp-125-31-25-per-5",
+      "drug_id": "co-amoxiclav",
+      "form": "suspension",
+      "label_text": "125 mg + 31.25 mg per 5 mL powder for suspension (4:1)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 125,
+        "per_ml": 5
+      },
+      "clavulanate_mg": 31.25,
+      "scored": null,
+      "in_pnf": false,
+      "pnf_edition": null,
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."
+      ]
+    },
+    {
+      "id": "co-amoxiclav-susp-250-62-5-per-5",
+      "drug_id": "co-amoxiclav",
+      "form": "suspension",
+      "label_text": "250 mg + 62.5 mg per 5 mL powder for suspension (4:1)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 250,
+        "per_ml": 5
+      },
+      "clavulanate_mg": 62.5,
+      "scored": null,
+      "in_pnf": false,
+      "pnf_edition": null,
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): NOT in PNF 8th ed.; strength from research doc (from memory). Confirm a PH FDA registered product exists."
+      ]
+    },
+    {
+      "id": "co-amoxiclav-tab-500-125",
+      "drug_id": "co-amoxiclav",
+      "form": "tablet",
+      "label_text": "500 mg + 125 mg tablet (4:1)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 500
+      },
+      "clavulanate_mg": 125,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "co-amoxiclav-tab-875-125",
+      "drug_id": "co-amoxiclav",
+      "form": "tablet",
+      "label_text": "875 mg + 125 mg tablet (7:1)",
+      "strength_basis": "amoxicillin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 875
+      },
+      "clavulanate_mg": 125,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "cefuroxime-susp-125-per-5",
+      "drug_id": "cefuroxime",
+      "form": "suspension",
+      "label_text": "125 mg/5 mL granules for suspension (as axetil)",
+      "strength_basis": "cefuroxime",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 125,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "cefuroxime-susp-250-per-5",
+      "drug_id": "cefuroxime",
+      "form": "suspension",
+      "label_text": "250 mg/5 mL granules for suspension (as axetil)",
+      "strength_basis": "cefuroxime",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 250,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "cefuroxime-tab-500",
+      "drug_id": "cefuroxime",
+      "form": "tablet",
+      "label_text": "500 mg tablet (as axetil)",
+      "strength_basis": "cefuroxime",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 500
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "azithromycin-susp-200-per-5",
+      "drug_id": "azithromycin",
+      "form": "suspension",
+      "label_text": "200 mg/5 mL powder for suspension",
+      "strength_basis": "azithromycin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 200,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "azithromycin-cap-250",
+      "drug_id": "azithromycin",
+      "form": "capsule",
+      "label_text": "250 mg capsule",
+      "strength_basis": "azithromycin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 250
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "azithromycin-tab-250",
+      "drug_id": "azithromycin",
+      "form": "tablet",
+      "label_text": "250 mg tablet",
+      "strength_basis": "azithromycin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 250
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "azithromycin-tab-500",
+      "drug_id": "azithromycin",
+      "form": "tablet",
+      "label_text": "500 mg tablet",
+      "strength_basis": "azithromycin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 500
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "clarithromycin-susp-125-per-5",
+      "drug_id": "clarithromycin",
+      "form": "suspension",
+      "label_text": "125 mg/5 mL granules/powder for suspension",
+      "strength_basis": "clarithromycin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 125,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "clarithromycin-susp-250-per-5",
+      "drug_id": "clarithromycin",
+      "form": "suspension",
+      "label_text": "250 mg/5 mL granules/powder for suspension",
+      "strength_basis": "clarithromycin",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 250,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "clarithromycin-tab-250",
+      "drug_id": "clarithromycin",
+      "form": "tablet",
+      "label_text": "250 mg tablet",
+      "strength_basis": "clarithromycin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 250
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "clarithromycin-tab-500",
+      "drug_id": "clarithromycin",
+      "form": "tablet",
+      "label_text": "500 mg tablet",
+      "strength_basis": "clarithromycin",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 500
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "cetirizine-soln-1-per-1",
+      "drug_id": "cetirizine",
+      "form": "solution",
+      "label_text": "1 mg/mL solution",
+      "strength_basis": "cetirizine dihydrochloride",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 1,
+        "per_ml": 1
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "cetirizine-syrup-5-per-5",
+      "drug_id": "cetirizine",
+      "form": "syrup",
+      "label_text": "5 mg/5 mL syrup",
+      "strength_basis": "cetirizine dihydrochloride",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 5,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "cetirizine-drops-2-5-per-1",
+      "drug_id": "cetirizine",
+      "form": "drops",
+      "label_text": "2.5 mg/mL syrup (oral drops)",
+      "strength_basis": "cetirizine dihydrochloride",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 2.5,
+        "per_ml": 1
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "cetirizine-drops-10-per-1",
+      "drug_id": "cetirizine",
+      "form": "drops",
+      "label_text": "10 mg/mL drops",
+      "strength_basis": "cetirizine dihydrochloride",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 10,
+        "per_ml": 1
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "10x stronger than the 1 mg/mL solution: high mix-up risk."
+      ]
+    },
+    {
+      "id": "cetirizine-tab-10",
+      "drug_id": "cetirizine",
+      "form": "tablet",
+      "label_text": "10 mg tablet",
+      "strength_basis": "cetirizine dihydrochloride",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 10
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "zinc-drops-10-per-1",
+      "drug_id": "zinc",
+      "form": "drops",
+      "label_text": "solution (equiv. to 10 mg elemental zinc/mL) drops (as sulfate monohydrate)",
+      "strength_basis": "elemental zinc",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 10,
+        "per_ml": 1
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "zinc-syrup-sulfate-20-per-5",
+      "drug_id": "zinc",
+      "form": "syrup",
+      "label_text": "solution (equiv. to 20 mg elemental zinc/5 mL) syrup (as sulfate monohydrate)",
+      "strength_basis": "elemental zinc",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 20,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "zinc-syrup-gluconate-10-per-5",
+      "drug_id": "zinc",
+      "form": "syrup",
+      "label_text": "70 mg/5 mL syrup (equivalent to 10 mg elemental zinc) (as gluconate)",
+      "strength_basis": "elemental zinc",
+      "strength": {
+        "kind": "per_volume",
+        "amount_mg": 10,
+        "per_ml": 5
+      },
+      "clavulanate_mg": null,
+      "scored": null,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "oral-liquid-tiered",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products."
+      ]
+    },
+    {
+      "id": "zinc-disp-tab-20",
+      "drug_id": "zinc",
+      "form": "dispersible_tablet",
+      "label_text": "88 mg dispersible tablet (equivalent to 20 mg zinc) (as sulfate)",
+      "strength_basis": "elemental zinc",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 20
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): dispersible tablets may be dissolved and half given; confirm whether to allow halves."
+      ]
+    },
+    {
+      "id": "zinc-chew-tab-10",
+      "drug_id": "zinc",
+      "form": "chewable_tablet",
+      "label_text": "chewable tablet (equiv. to 10 mg elemental zinc) (as gluconate)",
+      "strength_basis": "elemental zinc",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 10
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    },
+    {
+      "id": "zinc-tab-30",
+      "drug_id": "zinc",
+      "form": "tablet",
+      "label_text": "tablet (equiv. to 30 mg elemental zinc) (as gluconate trihydrate)",
+      "strength_basis": "elemental zinc",
+      "strength": {
+        "kind": "per_unit",
+        "amount_mg": 30
+      },
+      "clavulanate_mg": null,
+      "scored": false,
+      "in_pnf": true,
+      "pnf_edition": "PNF EML 8th ed. (as of 2022-11-02)",
+      "fda_registration": null,
+      "rounding_profile_id": "tablet-halves",
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      },
+      "todos": [
+        "TODO(fda_registration): check against PH FDA registered products.",
+        "TODO(scored): unknown; set false until checked."
+      ]
+    }
   ],
-
   "rules": [
     {
       "id": "paracetamol-fever-pain",
       "drug_id": "paracetamol",
       "indication": "Fever or pain",
-      "dose": { "type": "mg_per_kg_dose", "mg_per_kg_dose": { "min": 10, "max": 15 } },
+      "dose": {
+        "type": "mg_per_kg_dose",
+        "mg_per_kg_dose": {
+          "min": 10,
+          "max": 15
+        }
+      },
       "frequency_options": [
-        { "label": "every 6 hours (max 4 doses in 24 h)", "doses_per_day": 4, "interval_hours": { "min": 6, "max": 6 } },
-        { "label": "every 4 to 6 hours as needed (max 4 doses in 24 h)", "doses_per_day": 4, "interval_hours": { "min": 4, "max": 6 } }
+        {
+          "label": "every 6 hours (max 4 doses in 24 h)",
+          "doses_per_day": 4,
+          "interval_hours": {
+            "min": 6,
+            "max": 6
+          }
+        },
+        {
+          "label": "every 4 to 6 hours as needed (max 4 doses in 24 h)",
+          "doses_per_day": 4,
+          "interval_hours": {
+            "min": 4,
+            "max": 6
+          }
+        }
       ],
       "max_dose_mg": 1000,
       "max_daily_mg": 4000,
@@ -255,8 +1604,15 @@
       "max_weight_kg": null,
       "age_warnings": [],
       "duration_days": null,
-      "reference": { "name": "NHS Borders paediatric analgesia doses; HSE Prescribing for children (as cited in research doc)", "url": null, "section": null },
-      "notes": ["Oral loading dose 20 mg/kg is mentioned in the research doc; not modelled in v1.", "Check for paracetamol inside combination cold products."],
+      "reference": {
+        "name": "NHS Borders paediatric analgesia doses; HSE Prescribing for children (as cited in research doc)",
+        "url": null,
+        "section": null
+      },
+      "notes": [
+        "Oral loading dose 20 mg/kg is mentioned in the research doc; not modelled in v1.",
+        "Check for paracetamol inside combination cold products."
+      ],
       "todos": [
         "TODO(mg_per_kg_dose): research doc table gives 15 mg/kg; some references give 10-15 mg/kg. Range 10-15 shipped; doctor picks each time. Confirm vs PH guideline / BNFc.",
         "TODO(max_mg_per_kg_day): doc gives 75 mg/kg/day, but 15 mg/kg x 4 doses = 60 mg/kg/day. Confirm 60 vs 75.",
@@ -264,16 +1620,41 @@
         "TODO(min_age_months): 'not licensed by mouth under 2 months' (NHS Borders). Confirm hard block vs warning.",
         "TODO(reference.url): research doc PDF shows link text only."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "ibuprofen-fever-pain",
       "drug_id": "ibuprofen",
       "indication": "Fever or pain",
-      "dose": { "type": "mg_per_kg_dose", "mg_per_kg_dose": { "min": 5, "max": 5 } },
+      "dose": {
+        "type": "mg_per_kg_dose",
+        "mg_per_kg_dose": {
+          "min": 5,
+          "max": 5
+        }
+      },
       "frequency_options": [
-        { "label": "every 6 hours (max 4 doses in 24 h)", "doses_per_day": 4, "interval_hours": { "min": 6, "max": 6 } },
-        { "label": "every 6 to 8 hours (max 3 doses in 24 h)", "doses_per_day": 3, "interval_hours": { "min": 6, "max": 8 } }
+        {
+          "label": "every 6 hours (max 4 doses in 24 h)",
+          "doses_per_day": 4,
+          "interval_hours": {
+            "min": 6,
+            "max": 6
+          }
+        },
+        {
+          "label": "every 6 to 8 hours (max 3 doses in 24 h)",
+          "doses_per_day": 3,
+          "interval_hours": {
+            "min": 6,
+            "max": 8
+          }
+        }
       ],
       "max_dose_mg": null,
       "max_daily_mg": null,
@@ -287,8 +1668,16 @@
       "max_weight_kg": null,
       "age_warnings": [],
       "duration_days": null,
-      "reference": { "name": "NHS Borders paediatric analgesia doses; HSE Prescribing for children (as cited in research doc)", "url": null, "section": null },
-      "notes": ["Avoid in chickenpox.", "HSE: do not give with paracetamol unless distress continues before the next dose is due.", "Loading dose 10 mg/kg is mentioned in the research doc; not modelled in v1."],
+      "reference": {
+        "name": "NHS Borders paediatric analgesia doses; HSE Prescribing for children (as cited in research doc)",
+        "url": null,
+        "section": null
+      },
+      "notes": [
+        "Avoid in chickenpox.",
+        "HSE: do not give with paracetamol unless distress continues before the next dose is due.",
+        "Loading dose 10 mg/kg is mentioned in the research doc; not modelled in v1."
+      ],
       "todos": [
         "TODO(mg_per_kg_dose): research doc open question '5 or 10 mg/kg'. 5 shipped. Confirm vs BNFc.",
         "TODO(frequency_options): NHS Borders 'up to 4 times daily' vs HSE '6-8 h apart, up to 3 doses'. Both offered. Confirm.",
@@ -296,15 +1685,33 @@
         "TODO(max_dose_mg, max_daily_mg, adult_max_dose_mg, adult_max_daily_mg): not given in research doc. Confirm vs BNFc.",
         "TODO(reference.url): research doc PDF shows link text only."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "amoxicillin-usual",
       "drug_id": "amoxicillin",
       "indication": "Usual infection",
-      "dose": { "type": "mg_per_kg_dose", "mg_per_kg_dose": { "min": 15, "max": 25 } },
+      "dose": {
+        "type": "mg_per_kg_dose",
+        "mg_per_kg_dose": {
+          "min": 15,
+          "max": 25
+        }
+      },
       "frequency_options": [
-        { "label": "every 8 hours", "doses_per_day": 3, "interval_hours": { "min": 8, "max": 8 } }
+        {
+          "label": "every 8 hours",
+          "doses_per_day": 3,
+          "interval_hours": {
+            "min": 8,
+            "max": 8
+          }
+        }
       ],
       "max_dose_mg": 1000,
       "max_daily_mg": null,
@@ -318,8 +1725,14 @@
       "max_weight_kg": null,
       "age_warnings": [],
       "duration_days": null,
-      "reference": { "name": "Perth Children's Hospital (WA) amoxicillin monograph (as cited in research doc)", "url": null, "section": null },
-      "notes": ["Ask about penicillin allergy first."],
+      "reference": {
+        "name": "Perth Children's Hospital (WA) amoxicillin monograph (as cited in research doc)",
+        "url": null,
+        "section": null
+      },
+      "notes": [
+        "Ask about penicillin allergy first."
+      ],
       "todos": [
         "TODO(mg_per_kg_dose): 15-25 mg/kg/dose q8h = 45-75 mg/kg/day; PH CAP 2021 uses 40-50 mg/kg/day for pneumonia. Different indications; confirm which to use for 'usual infection'.",
         "TODO(max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not given. Confirm vs BNFc.",
@@ -327,15 +1740,33 @@
         "TODO(duration_days): not given.",
         "TODO(reference.url): research doc PDF shows link text only."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "amoxicillin-severe",
       "drug_id": "amoxicillin",
       "indication": "Severe infection / oral switch",
-      "dose": { "type": "mg_per_kg_dose", "mg_per_kg_dose": { "min": 30, "max": 30 } },
+      "dose": {
+        "type": "mg_per_kg_dose",
+        "mg_per_kg_dose": {
+          "min": 30,
+          "max": 30
+        }
+      },
       "frequency_options": [
-        { "label": "every 8 hours", "doses_per_day": 3, "interval_hours": { "min": 8, "max": 8 } }
+        {
+          "label": "every 8 hours",
+          "doses_per_day": 3,
+          "interval_hours": {
+            "min": 8,
+            "max": 8
+          }
+        }
       ],
       "max_dose_mg": 1000,
       "max_daily_mg": null,
@@ -349,25 +1780,49 @@
       "max_weight_kg": null,
       "age_warnings": [],
       "duration_days": null,
-      "reference": { "name": "Perth Children's Hospital (WA) amoxicillin monograph (as cited in research doc)", "url": null, "section": null },
-      "notes": ["Ask about penicillin allergy first."],
+      "reference": {
+        "name": "Perth Children's Hospital (WA) amoxicillin monograph (as cited in research doc)",
+        "url": null,
+        "section": null
+      },
+      "notes": [
+        "Ask about penicillin allergy first."
+      ],
       "todos": [
         "TODO(max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not given. Confirm vs BNFc.",
         "TODO(min_age_months): not given; research doc covers children older than 1 month only.",
         "TODO(reference.url): research doc PDF shows link text only."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "amoxicillin-cap-standard",
       "drug_id": "amoxicillin",
       "indication": "Non-severe pneumonia (PH CAP 2021), standard dose",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 40, "max": 50 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 40,
+          "max": 50
+        }
+      },
       "frequency_options": [
-        { "label": "every 8 hours", "doses_per_day": 3, "interval_hours": { "min": 8, "max": 8 } }
+        {
+          "label": "every 8 hours",
+          "doses_per_day": 3,
+          "interval_hours": {
+            "min": 8,
+            "max": 8
+          }
+        }
       ],
       "max_dose_mg": null,
-      "max_daily_mg": null,
+      "max_daily_mg": 1500,
       "max_mg_per_kg_day": null,
       "adult_max_dose_mg": null,
       "adult_max_daily_mg": null,
@@ -376,24 +1831,56 @@
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
-      "duration_days": { "min": 7, "max": 7 },
-      "reference": { "name": "2021 Philippine CPG on Pediatric Community-acquired Pneumonia (PAPP/PIDSP)", "url": null, "section": null },
-      "notes": ["Immediate (type 1) penicillin allergy: guideline points to azithromycin, clarithromycin or clindamycin."],
-      "todos": [
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): 'not stated in the page I read' (guideline only partly read). Confirm.",
-        "TODO(min_age_months): not given; confirm guideline age range.",
-        "TODO(reference.url): add guideline link."
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "duration_days": {
+        "min": 7,
+        "max": 7
+      },
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
+      "notes": [
+        "Immediate (type 1) penicillin allergy: guideline points to azithromycin, clarithromycin or clindamycin."
+      ],
+      "todos": [
+        "TODO(min_age_months): not given; confirm guideline age range.",
+        "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(max_daily_mg): 1500 mg/day is from the appendix block (2012-era wording, 'areas with proven low antibiotic resistance'); the 2021 main text states no maximum. Confirm."
+      ],
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "amoxicillin-cap-high",
       "drug_id": "amoxicillin",
       "indication": "Non-severe pneumonia (PH CAP 2021), high dose",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 80, "max": 90 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 80,
+          "max": 90
+        }
+      },
       "frequency_options": [
-        { "label": "every 12 hours", "doses_per_day": 2, "interval_hours": { "min": 12, "max": 12 } }
+        {
+          "label": "every 12 hours",
+          "doses_per_day": 2,
+          "interval_hours": {
+            "min": 12,
+            "max": 12
+          }
+        }
       ],
       "max_dose_mg": null,
       "max_daily_mg": null,
@@ -405,85 +1892,176 @@
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
-      "duration_days": { "min": 5, "max": 7 },
-      "reference": { "name": "2021 Philippine CPG on Pediatric Community-acquired Pneumonia (PAPP/PIDSP)", "url": null, "section": null },
-      "notes": ["Immediate (type 1) penicillin allergy: guideline points to azithromycin, clarithromycin or clindamycin."],
-      "todos": [
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): 'not stated in the page I read' (guideline only partly read). Confirm.",
-        "TODO(min_age_months): not given; confirm guideline age range.",
-        "TODO(reference.url): add guideline link."
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "duration_days": {
+        "min": 5,
+        "max": 7
+      },
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
+      "notes": [
+        "Immediate (type 1) penicillin allergy: guideline points to azithromycin, clarithromycin or clindamycin."
+      ],
+      "todos": [
+        "TODO(min_age_months): not given; confirm guideline age range.",
+        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(max_daily_mg): appendix block says '90 mk/kg/day maximum dose of 1500 mg/day' (typo in source), which conflicts with 80-90 mg/kg/day for heavier children. Left empty. Confirm."
+      ],
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "co-amoxiclav-cap",
       "drug_id": "co-amoxiclav",
       "indication": "Pneumonia (PH CAP 2021), dosed by amoxicillin",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 80, "max": 90 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 80,
+          "max": 90
+        }
+      },
       "frequency_options": [
-        { "label": "every 12 hours", "doses_per_day": 2, "interval_hours": { "min": 12, "max": 12 } }
+        {
+          "label": "every 12 hours",
+          "doses_per_day": 2,
+          "interval_hours": {
+            "min": 12,
+            "max": 12
+          }
+        }
       ],
       "max_dose_mg": null,
       "max_daily_mg": null,
       "max_mg_per_kg_day": null,
       "adult_max_dose_mg": null,
       "adult_max_daily_mg": null,
-      "clavulanate_limit": { "max_mg_per_kg_day": 12.5, "max_mg_day": 375 },
+      "clavulanate_limit": {
+        "max_mg_per_kg_day": 12.5,
+        "max_mg_day": 375
+      },
       "min_age_months": null,
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
+      ],
       "duration_days": null,
-      "reference": { "name": "2021 Philippine CPG on Pediatric CAP (PAPP/PIDSP); MSF co-amoxiclav (clavulanate limit)", "url": null, "section": null },
-      "notes": ["80-90 mg/kg/day needs a 14:1 product to stay under the clavulanate limit (research doc)."],
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
+      "notes": [
+        "80-90 mg/kg/day needs a 14:1 product to stay under the clavulanate limit (research doc).",
+        "PCAP: 'based on Amoxicillin content using 7:1 or 14:1 formulation'. For settings with high-level penicillin-resistant pneumococci or beta-lactamase-producing H. influenzae."
+      ],
       "todos": [
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not given (amoxicillin component). Confirm.",
         "TODO(clavulanate_limit): 12.5 mg/kg/day or 375 mg/day from MSF via research doc. Confirm vs BNFc.",
         "TODO(min_age_months): not given.",
         "TODO(duration_days): not given.",
-        "TODO(reference.url): add guideline and MSF links."
+        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "co-amoxiclav-aom-sinusitis-bites",
       "drug_id": "co-amoxiclav",
       "indication": "Otitis media, sinusitis, bites (under 40 kg), dosed by amoxicillin",
-      "dose": { "type": "mg_per_kg_dose", "mg_per_kg_dose": { "min": 25, "max": 25 } },
+      "dose": {
+        "type": "mg_per_kg_dose",
+        "mg_per_kg_dose": {
+          "min": 25,
+          "max": 25
+        }
+      },
       "frequency_options": [
-        { "label": "every 12 hours", "doses_per_day": 2, "interval_hours": { "min": 12, "max": 12 } }
+        {
+          "label": "every 12 hours",
+          "doses_per_day": 2,
+          "interval_hours": {
+            "min": 12,
+            "max": 12
+          }
+        }
       ],
       "max_dose_mg": null,
       "max_daily_mg": null,
       "max_mg_per_kg_day": null,
       "adult_max_dose_mg": null,
       "adult_max_daily_mg": null,
-      "clavulanate_limit": { "max_mg_per_kg_day": 12.5, "max_mg_day": 375 },
+      "clavulanate_limit": {
+        "max_mg_per_kg_day": 12.5,
+        "max_mg_day": 375
+      },
       "min_age_months": null,
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": 40,
       "age_warnings": [],
       "duration_days": null,
-      "reference": { "name": "MSF co-amoxiclav (as cited in research doc)", "url": null, "section": null },
-      "notes": ["Source row covers children under 40 kg only."],
+      "reference": {
+        "name": "MSF co-amoxiclav (as cited in research doc)",
+        "url": null,
+        "section": null
+      },
+      "notes": [
+        "Source row covers children under 40 kg only."
+      ],
       "todos": [
         "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not given. Confirm.",
         "TODO(max_weight_kg): no dose given for 40 kg and over.",
         "TODO(min_age_months): not given.",
         "TODO(reference.url): research doc PDF shows link text only."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "cefuroxime-cap",
       "drug_id": "cefuroxime",
       "indication": "Pneumonia (PH CAP 2021): resistant organism or non-immediate penicillin allergy",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 20, "max": 30 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 20,
+          "max": 30
+        }
+      },
       "frequency_options": [
-        { "label": "every 12 hours", "doses_per_day": 2, "interval_hours": { "min": 12, "max": 12 } }
+        {
+          "label": "every 12 hours",
+          "doses_per_day": 2,
+          "interval_hours": {
+            "min": 12,
+            "max": 12
+          }
+        }
       ],
       "max_dose_mg": null,
       "max_daily_mg": null,
@@ -495,27 +2073,56 @@
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
-      "duration_days": { "min": 7, "max": 7 },
-      "reference": { "name": "2021 Philippine CPG on Pediatric Community-acquired Pneumonia (PAPP/PIDSP)", "url": null, "section": null },
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
+      ],
+      "duration_days": {
+        "min": 7,
+        "max": 7
+      },
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
       "notes": [],
       "todos": [
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): 'Not retrieved'. Confirm.",
         "TODO(min_age_months): not given.",
-        "TODO(reference.url): add guideline link."
+        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "azithromycin-cap-3-day",
       "drug_id": "azithromycin",
       "indication": "Pneumonia (PH CAP 2021), 10 mg/kg once daily",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 10, "max": 10 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 10,
+          "max": 10
+        }
+      },
       "frequency_options": [
-        { "label": "once daily", "doses_per_day": 1, "interval_hours": { "min": 24, "max": 24 } }
+        {
+          "label": "once daily",
+          "doses_per_day": 1,
+          "interval_hours": {
+            "min": 24,
+            "max": 24
+          }
+        }
       ],
       "max_dose_mg": null,
-      "max_daily_mg": null,
+      "max_daily_mg": 500,
       "max_mg_per_kg_day": null,
       "adult_max_dose_mg": null,
       "adult_max_daily_mg": null,
@@ -524,28 +2131,60 @@
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
-      "duration_days": { "min": 3, "max": 5 },
-      "reference": { "name": "2021 Philippine CPG on Pediatric Community-acquired Pneumonia (PAPP/PIDSP)", "url": null, "section": null },
-      "notes": ["Alternative 5-day regimen: see the 'day 1' and 'days 2-5' rules."],
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
+      ],
+      "duration_days": {
+        "min": 3,
+        "max": 5
+      },
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
+      "notes": [
+        "Alternative 5-day regimen: see the 'day 1' and 'days 2-5' rules."
+      ],
       "todos": [
         "TODO(duration_days): doc says 3-5 days. Confirm.",
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): 'Not retrieved'. Confirm.",
         "TODO(min_age_months): not given.",
-        "TODO(reference.url): add guideline link."
+        "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(max_daily_mg): 500 mg/day from the PCAP appendix block. Confirm."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "azithromycin-cap-5-day-day-1",
       "drug_id": "azithromycin",
       "indication": "Pneumonia (PH CAP 2021), 5-day regimen: day 1",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 10, "max": 10 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 10,
+          "max": 10
+        }
+      },
       "frequency_options": [
-        { "label": "once daily", "doses_per_day": 1, "interval_hours": { "min": 24, "max": 24 } }
+        {
+          "label": "once daily",
+          "doses_per_day": 1,
+          "interval_hours": {
+            "min": 24,
+            "max": 24
+          }
+        }
       ],
       "max_dose_mg": null,
-      "max_daily_mg": null,
+      "max_daily_mg": 500,
       "max_mg_per_kg_day": null,
       "adult_max_dose_mg": null,
       "adult_max_daily_mg": null,
@@ -554,28 +2193,61 @@
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
-      "duration_days": { "min": 1, "max": 1 },
-      "reference": { "name": "2021 Philippine CPG on Pediatric Community-acquired Pneumonia (PAPP/PIDSP)", "url": null, "section": null },
-      "notes": ["Followed by 5 mg/kg once daily on days 2-5 (separate rule)."],
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
+      ],
+      "duration_days": {
+        "min": 1,
+        "max": 1
+      },
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
+      "notes": [
+        "Followed by 5 mg/kg once daily on days 2-5 (separate rule).",
+        "Also in PPS-PIDSP pertussis statement: https://www.pidsphil.org/home/wp-content/uploads/2024/03/PPS-PIDSP-JOINT-POSITION-STATEMENT-ON-PERTUSSIS-INFECTION-IN-CHILDREN-v2.pdf"
+      ],
       "todos": [
         "TODO(regimen): v1 models the 2-step regimen as two rules; the Rx builder must print both lines together.",
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): 'Not retrieved'. Confirm.",
         "TODO(min_age_months): not given.",
-        "TODO(reference.url): add guideline link."
+        "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(max_daily_mg): 500 mg from the PPS-PIDSP pertussis Table 1 (age 6 months and over) and the PCAP appendix. Confirm."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "azithromycin-cap-5-day-days-2-5",
       "drug_id": "azithromycin",
       "indication": "Pneumonia (PH CAP 2021), 5-day regimen: days 2 to 5",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 5, "max": 5 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 5,
+          "max": 5
+        }
+      },
       "frequency_options": [
-        { "label": "once daily", "doses_per_day": 1, "interval_hours": { "min": 24, "max": 24 } }
+        {
+          "label": "once daily",
+          "doses_per_day": 1,
+          "interval_hours": {
+            "min": 24,
+            "max": 24
+          }
+        }
       ],
       "max_dose_mg": null,
-      "max_daily_mg": null,
+      "max_daily_mg": 250,
       "max_mg_per_kg_day": null,
       "adult_max_dose_mg": null,
       "adult_max_daily_mg": null,
@@ -584,28 +2256,61 @@
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
-      "duration_days": { "min": 4, "max": 4 },
-      "reference": { "name": "2021 Philippine CPG on Pediatric Community-acquired Pneumonia (PAPP/PIDSP)", "url": null, "section": null },
-      "notes": ["Follows 10 mg/kg on day 1 (separate rule)."],
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
+      ],
+      "duration_days": {
+        "min": 4,
+        "max": 4
+      },
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
+      "notes": [
+        "Follows 10 mg/kg on day 1 (separate rule).",
+        "Also in PPS-PIDSP pertussis statement: https://www.pidsphil.org/home/wp-content/uploads/2024/03/PPS-PIDSP-JOINT-POSITION-STATEMENT-ON-PERTUSSIS-INFECTION-IN-CHILDREN-v2.pdf"
+      ],
       "todos": [
         "TODO(regimen): v1 models the 2-step regimen as two rules; the Rx builder must print both lines together.",
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): 'Not retrieved'. Confirm.",
         "TODO(min_age_months): not given.",
-        "TODO(reference.url): add guideline link."
+        "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(max_daily_mg): 250 mg/day from the PPS-PIDSP pertussis Table 1 (age 6 months and over); not in the PCAP main text. Confirm."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "clarithromycin-cap",
       "drug_id": "clarithromycin",
       "indication": "Pneumonia (PH CAP 2021)",
-      "dose": { "type": "mg_per_kg_day", "mg_per_kg_day": { "min": 15, "max": 15 } },
+      "dose": {
+        "type": "mg_per_kg_day",
+        "mg_per_kg_day": {
+          "min": 15,
+          "max": 15
+        }
+      },
       "frequency_options": [
-        { "label": "every 12 hours", "doses_per_day": 2, "interval_hours": { "min": 12, "max": 12 } }
+        {
+          "label": "every 12 hours",
+          "doses_per_day": 2,
+          "interval_hours": {
+            "min": 12,
+            "max": 12
+          }
+        }
       ],
       "max_dose_mg": null,
-      "max_daily_mg": null,
+      "max_daily_mg": 1000,
       "max_mg_per_kg_day": null,
       "adult_max_dose_mg": null,
       "adult_max_daily_mg": null,
@@ -614,16 +2319,35 @@
       "max_age_months": null,
       "min_weight_kg": null,
       "max_weight_kg": null,
-      "age_warnings": [],
-      "duration_days": { "min": 7, "max": 7 },
-      "reference": { "name": "2021 Philippine CPG on Pediatric Community-acquired Pneumonia (PAPP/PIDSP)", "url": null, "section": null },
-      "notes": [],
-      "todos": [
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): 'Not retrieved'. Confirm.",
-        "TODO(min_age_months): not given.",
-        "TODO(reference.url): add guideline link."
+      "age_warnings": [
+        {
+          "below_age_months": 3,
+          "message": "The 2021 PCAP guideline covers ages 3 months to 18 years. This patient is younger."
+        }
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "duration_days": {
+        "min": 7,
+        "max": 7
+      },
+      "reference": {
+        "name": "2021 CPG on the Evaluation and Management of Pediatric Community-Acquired Pneumonia (PAPP/PIDSP, with PPS)",
+        "url": "https://pps.org.ph/wp-content/uploads/2024/01/1.-2021-PCAP-CPG-PAPP-PIDSP.pdf",
+        "section": "Q6A key recommendations (printed pp. 28-29); maxima from the appendix block (about pp. 61-62)"
+      },
+      "notes": [
+        "Pertussis Table 1: not recommended under 1 month."
+      ],
+      "todos": [
+        "TODO(min_age_months): not given.",
+        "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(max_daily_mg): 1000 mg/day from the PCAP appendix block and the PPS-PIDSP pertussis Table 1. Confirm."
+      ],
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "cetirizine-allergy",
@@ -632,13 +2356,35 @@
       "dose": {
         "type": "fixed_age_band",
         "bands": [
-          { "min_age_months": 24, "max_age_months": 72, "dose_mg": 2.5 },
-          { "min_age_months": 72, "max_age_months": 144, "dose_mg": 5 }
+          {
+            "min_age_months": 24,
+            "max_age_months": 72,
+            "dose_mg": 2.5
+          },
+          {
+            "min_age_months": 72,
+            "max_age_months": 144,
+            "dose_mg": 5
+          }
         ]
       },
       "frequency_options": [
-        { "label": "once daily", "doses_per_day": 1, "interval_hours": { "min": 24, "max": 24 } },
-        { "label": "twice daily", "doses_per_day": 2, "interval_hours": { "min": 12, "max": 12 } }
+        {
+          "label": "once daily",
+          "doses_per_day": 1,
+          "interval_hours": {
+            "min": 24,
+            "max": 24
+          }
+        },
+        {
+          "label": "twice daily",
+          "doses_per_day": 2,
+          "interval_hours": {
+            "min": 12,
+            "max": 12
+          }
+        }
       ],
       "max_dose_mg": null,
       "max_daily_mg": 10,
@@ -651,18 +2397,32 @@
       "min_weight_kg": null,
       "max_weight_kg": null,
       "age_warnings": [
-        { "below_age_months": 24, "message": "Age 1 to 2 years: no age band in the source. The prescriber must set the dose." }
+        {
+          "below_age_months": 24,
+          "message": "Age 1 to 2 years: no age band in the source. The prescriber must set the dose."
+        }
       ],
       "duration_days": null,
-      "reference": { "name": "NHS cetirizine for children (as cited in research doc)", "url": null, "section": null },
-      "notes": ["No band for 12 years and over in the source."],
+      "reference": {
+        "name": "NHS cetirizine for children (as cited in research doc)",
+        "url": null,
+        "section": null
+      },
+      "notes": [
+        "No band for 12 years and over in the source."
+      ],
       "todos": [
         "TODO(frequency_options): NHS says twice daily; many labels say once daily. Both offered. Confirm.",
         "TODO(bands): no dose for age 1-2 years or 12 years and over. Confirm.",
         "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not given. Confirm.",
         "TODO(reference.url): research doc PDF shows link text only."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     },
     {
       "id": "zinc-diarrhea",
@@ -671,12 +2431,27 @@
       "dose": {
         "type": "fixed_age_band",
         "bands": [
-          { "min_age_months": 0, "max_age_months": 6, "dose_mg": 10 },
-          { "min_age_months": 6, "max_age_months": null, "dose_mg": 20 }
+          {
+            "min_age_months": 0,
+            "max_age_months": 6,
+            "dose_mg": 10
+          },
+          {
+            "min_age_months": 6,
+            "max_age_months": null,
+            "dose_mg": 20
+          }
         ]
       },
       "frequency_options": [
-        { "label": "once daily", "doses_per_day": 1, "interval_hours": { "min": 24, "max": 24 } }
+        {
+          "label": "once daily",
+          "doses_per_day": 1,
+          "interval_hours": {
+            "min": 24,
+            "max": 24
+          }
+        }
       ],
       "max_dose_mg": null,
       "max_daily_mg": null,
@@ -689,16 +2464,31 @@
       "min_weight_kg": null,
       "max_weight_kg": null,
       "age_warnings": [],
-      "duration_days": { "min": 10, "max": 14 },
-      "reference": { "name": "WHO eLENA: zinc supplementation in the management of diarrhoea (as cited in research doc)", "url": null, "section": null },
-      "notes": ["Continue for 10-14 days even after the diarrhea stops.", "Dose is mg of elemental zinc."],
+      "duration_days": {
+        "min": 10,
+        "max": 14
+      },
+      "reference": {
+        "name": "WHO eLENA: zinc supplementation in the management of diarrhoea (as cited in research doc)",
+        "url": null,
+        "section": null
+      },
+      "notes": [
+        "Continue for 10-14 days even after the diarrhea stops.",
+        "Dose is mg of elemental zinc."
+      ],
       "todos": [
         "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): research doc says max 'None'. Confirm.",
         "TODO(min_age_months): not stated; app scope excludes neonates.",
         "TODO(bands): upper band has no age limit in the doc; confirm upper age.",
         "TODO(reference.url): research doc PDF shows link text only."
       ],
-      "verification": { "verified": false, "verified_by": null, "verified_on": null, "values_hash": null }
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_on": null,
+        "values_hash": null
+      }
     }
   ]
 }

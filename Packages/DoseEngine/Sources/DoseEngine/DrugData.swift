@@ -326,6 +326,27 @@ public struct DoseRule: Codable, Hashable, Sendable, Identifiable {
     public var verification: Verification
 }
 
+// MARK: - Weight-for-age plausibility check
+
+/// Flags a weight that looks wrong for the age (typo, wrong unit) or well above expected.
+/// ratio = actual weight / expected weight for age.
+public struct WeightCheckConfig: Codable, Hashable, Sendable {
+    public enum Method: String, Codable, Hashable, Sendable {
+        /// APLS formulas: <12 months 0.5 x months + 4; 1-5 y 2 x years + 8; 6-12 y 3 x years + 7.
+        case aplsAgeFormula = "apls_age_formula"
+    }
+    public var method: Method
+    public var minAgeMonths: Int
+    /// Exclusive. Above this age the check is skipped.
+    public var maxAgeMonths: Int
+    public var implausibleLowRatio: Double
+    public var implausibleHighRatio: Double
+    public var heavyRatio: Double
+    public var reference: Reference
+    public var verification: Verification
+    public var todos: [String]
+}
+
 // MARK: - The whole file
 
 public struct DrugDataFile: Codable, Hashable, Sendable {
@@ -333,6 +354,7 @@ public struct DrugDataFile: Codable, Hashable, Sendable {
     public var dataVersion: String
     public var generatedOn: String
     public var disclaimer: String
+    public var weightCheck: WeightCheckConfig
     public var drugs: [Drug]
     public var products: [Product]
     public var roundingProfiles: [RoundingProfile]

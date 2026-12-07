@@ -134,6 +134,7 @@ private struct Validator {
             fail("file", "\(name) is empty")
         }
 
+        check(d.weightCheck)
         duplicates("drugs", d.drugs.map(\.id))
         duplicates("products", d.products.map(\.id))
         duplicates("rounding_profiles", d.roundingProfiles.map(\.id))
@@ -147,6 +148,18 @@ private struct Validator {
         for p in d.roundingProfiles { check(p) }
         for p in d.products { check(p, drugIds: drugIds, profiles: profiles, clavDrugs: clavDrugs) }
         for r in d.rules { check(r, drugIds: drugIds) }
+    }
+
+    mutating func check(_ c: WeightCheckConfig) {
+        let w = "weight_check"
+        reference(w, c.reference)
+        verification(w, c.verification)
+        if c.reference.url == nil { requireTodo(w, c.todos, "reference.url") }
+        if c.minAgeMonths < 0 || c.minAgeMonths >= c.maxAgeMonths { fail(w, "age range must be 0 <= min < max") }
+        positive(w, "implausible_low_ratio", c.implausibleLowRatio)
+        if !(c.implausibleLowRatio < 1 && 1 < c.heavyRatio && c.heavyRatio <= c.implausibleHighRatio) {
+            fail(w, "ratios must satisfy implausible_low < 1 < heavy <= implausible_high")
+        }
     }
 
     mutating func check(_ drug: Drug, in d: DrugDataFile) {
