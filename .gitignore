@@ -6,3 +6,6 @@ DerivedData/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 Packages/DoseEngine/.build/
 Packages/DoseEngine/.swiftpm/
+node_modules/
+dist/
+dev-dist/
