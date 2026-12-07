@@ -50,6 +50,7 @@ public struct DoseIssue: Hashable, Sendable, Codable {
         // warnings (each must be acknowledged with a tap)
         case cappedAtMax, aboveMaxAge, aboveMaxWeight, ageWarning, kidneyRenallyCleared, kidneyUnknown
         case weightImplausible, weightHeavy, roundingChangedDose, roundedBelowRange, unverifiedData
+        case noAbsoluteMaximum, strengthMixupRisk
     }
     public let code: Code
     public let message: String
@@ -266,8 +267,17 @@ public enum DoseCalculator {
             formula.append("Caps checked (\(caps.map(\.label).joined(separator: "; "))): not reached")
         }
 
+        // No absolute (mg) maximum at all: the dose grows with weight without limit. Say so.
+        let isAgeBand: Bool = { if case .fixedAgeBand = rule.dose { return true }; return false }()
+        let hasAbsoluteMax = [rule.maxDoseMg, rule.maxDailyMg, rule.adultMaxDoseMg, rule.adultMaxDailyMg].contains { $0 != nil }
+        if !isAgeBand && !hasAbsoluteMax {
+            formula.append("No maximum dose (mg) is set in the data for this rule")
+            warnings.append(.init(.noAbsoluteMaximum, "No maximum dose in mg is set for this rule, so the dose is not capped. \(fmt(target)) mg per dose, \(fmt(target * n)) mg/day. Check against the adult maximum."))
+        }
+
         if case let .heavy(expected, ratio) = weightStatus {
-            let capNote = capped ? " The maximum-dose cap was applied." : " No cap was reached."
+            let capNote = capped ? " The maximum-dose cap was applied."
+                : caps.isEmpty ? " No maximum dose is set for this rule." : " No cap was reached."
             warnings.append(.init(.weightHeavy, "Weight \(fmt(wt)) kg is well above expected for age \(age) (about \(fmt(expected)) kg, \(fmt(ratio * 100))%). Dose uses actual weight.\(capNote)"))
         }
 
@@ -327,6 +337,18 @@ public enum DoseCalculator {
             let note = ml < firstMl ? " (stepped down from \(fmt(firstMl)) mL to stay within the maximum)" : ""
             formula.append("Rounded to \(fmt(ml)) mL (\(fmt(step)) mL steps)\(note) = \(fmt(ml * mgPerUnit)) mg")
             quantity = .volume(rawMl: rawMl, ml: ml, stepMl: step)
+
+            // Mix-up risk: another liquid of the same drug at 4x or more the concentration.
+            let risky = req.siblingProducts.filter { s in
+                guard s.drugId == drug.id, s.id != product.id, let c = s.strength.mgPerMl else { return false }
+                return max(c, mgPerUnit) / min(c, mgPerUnit) >= 4
+            }
+            if !risky.isEmpty {
+                let others = risky.compactMap { s in
+                    s.strength.mgPerMl.map { "\(s.labelText) (\(fmt($0)) mg/mL) would need \(fmt(ml * mgPerUnit / $0)) mL" }
+                }.joined(separator: "; ")
+                warnings.append(.init(.strengthMixupRisk, "Check the bottle: this dose is \(fmt(ml)) mL of \(product.labelText) (\(fmt(mgPerUnit)) mg/mL). Other strengths differ 4-fold or more: \(others)."))
+            }
 
         case let (.perUnit(amount), .unit(profile)):
             mgPerUnit = amount

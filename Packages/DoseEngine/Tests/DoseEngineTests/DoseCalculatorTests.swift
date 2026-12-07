@@ -261,6 +261,25 @@ final class DoseCalculatorTests: XCTestCase {
         XCTAssertLessThanOrEqual(clari.deliveredMgPerDay, 1000)
     }
 
+    func testNoAbsoluteMaximumWarns() throws {
+        let teen = Patient(weightKg: 60, years: 14, months: 0)
+        let r = try result(teen, "amoxicillin-cap-high", "amoxicillin-susp-250-per-5", value: 90)
+        XCTAssertEqual(r.targetMgPerDose, 2700)
+        XCTAssertTrue(codes(r.warnings).contains(.noAbsoluteMaximum))
+        let para = try result(child12kg, "paracetamol-fever-pain", "paracetamol-syrup-250-per-5", value: 15, frequency: q6)
+        XCTAssertFalse(codes(para.warnings).contains(.noAbsoluteMaximum))
+        let zinc = try result(Patient(weightKg: 10, ageMonths: 14), "zinc-diarrhea", "zinc-syrup-sulfate-20-per-5")
+        XCTAssertFalse(codes(zinc.warnings).contains(.noAbsoluteMaximum), "age-band doses are fixed, not weight-based")
+    }
+
+    func testStrengthMixupRisk() throws {
+        let cet = try result(Patient(weightKg: 25, years: 8, months: 0), "cetirizine-allergy", "cetirizine-drops-10-per-1", frequency: "once daily")
+        let w = try XCTUnwrap(cet.warnings.first { $0.code == .strengthMixupRisk })
+        XCTAssertTrue(w.message.contains("1 mg/mL solution (1 mg/mL) would need 5 mL"), w.message)
+        let para = try result(child12kg, "paracetamol-fever-pain", "paracetamol-syrup-250-per-5", value: 15, frequency: q6)
+        XCTAssertFalse(codes(para.warnings).contains(.strengthMixupRisk), "nearest sibling is only 2x")
+    }
+
     func testPcapAgeWarningUnder3Months() throws {
         let o = try outcome(Patient(weightKg: 5, ageMonths: 2), "amoxicillin-cap-standard", "amoxicillin-drops-100-per-1", value: 45)
         XCTAssertTrue(codes(o.warnings).contains(.ageWarning))
