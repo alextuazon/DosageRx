@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# DosageRx (web)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Pediatric dose calculator for a licensed physician, as an installable web app (PWA).
+Patient data stays on the device. Drug data is draft (`verified=false`) and the app says so.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev        # http://localhost:5173 (also on your LAN, for a phone on the same Wi-Fi)
+npm test           # engine + screen-state tests (Vitest)
+npm run build      # production build with service worker, in dist/
+npm run preview    # serve dist/ to check install and offline
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Layout
+
+- `src/engine/`: dose engine, a port of the Swift `Packages/DoseEngine` (tests ported 1:1).
+- `src/screen/state.ts`: screen state as pure functions; confirmation is tied to the outcome it was made for.
+- `src/ui/`: the calculator screen and animated visuals (`motion/react`).
+- Drug data: `../data/drugs.json`. If it fails to load or validate, the calculator does not run.

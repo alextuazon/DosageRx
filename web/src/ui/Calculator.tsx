@@ -34,6 +34,7 @@ export function Calculator({ data }: { data: DrugDataFile }) {
   const set = <K extends keyof Inputs>(k: K, val: Inputs[K]) => setS((st) => setInput(st, k, val))
   const r = v.result
   const capsule = v.product?.form === 'capsule'
+  const left = r ? new Set(r.warnings.map((w) => w.code).filter((c) => !v.acknowledged.includes(c))).size : 0
 
   const newPatient = () => {
     setS(emptyState)
@@ -148,7 +149,7 @@ export function Calculator({ data }: { data: DrugDataFile }) {
                       {r.warnings.map((w) => {
                         const on = v.acknowledged.includes(w.code)
                         return (
-                          <motion.button key={w.code} className="warning" aria-pressed={on} data-testid={`warning-${w.code}`}
+                          <motion.button key={w.code + w.message} className="warning" aria-pressed={on} data-testid={`warning-${w.code}`}
                             onClick={() => setS((st) => toggleAck(data, st, w.code))} {...PRESS}>
                             <AnimatePresence initial={false}>
                               {on && <motion.span className="acked-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />}
@@ -199,8 +200,8 @@ export function Calculator({ data }: { data: DrugDataFile }) {
               <div className="sub">
                 {v.confirmed
                   ? v.confirmed.editedByDoctor ? `Confirmed, edited (calculated ${amountText(r, capsule)})` : 'Confirmed'
-                  : r.warnings.length - v.acknowledged.length > 0
-                    ? `${r.warnings.length - v.acknowledged.length} warning${r.warnings.length - v.acknowledged.length === 1 ? '' : 's'} to acknowledge`
+                  : left > 0
+                    ? `${left} warning${left === 1 ? '' : 's'} to acknowledge`
                     : 'Ready to confirm'}
                 {' · '}{r.frequencyLabel}
               </div>
