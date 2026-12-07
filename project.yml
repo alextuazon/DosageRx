@@ -1,0 +1,30 @@
+# XcodeGen spec. Regenerate the project after adding files: `xcodegen generate`
+name: DosageRx
+options:
+  bundleIdPrefix: ph.dosagerx
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  DoseEngine:
+    path: Packages/DoseEngine
+targets:
+  DosageRx:
+    type: application
+    platform: iOS
+    sources:
+      - path: DosageRx
+      - path: data/drugs.json
+        buildPhase: resources
+    dependencies:
+      - package: DoseEngine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ph.dosagerx.app
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_CFBundleDisplayName: DosageRx
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
