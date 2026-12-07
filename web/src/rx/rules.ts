@@ -141,7 +141,7 @@ export function canAddToDraft(d: Draft, item: RxItem): { ok: true } | { ok: fals
 function amountWords(amount: number, liquid: boolean, form: ProductForm | null): string {
   if (liquid) return `${fmt(amount)} mL`
   const name = form ? unitName(form) : 'tablet'
-  return `${fmt(amount)} ${amount === 1 || amount < 1 ? name : `${name}s`}`
+  return `${fmt(amount)} ${amount <= 1 ? name : `${name}s`}`
 }
 
 export const doseWords = (i: RxItem, f?: DrugDataFile): string => {

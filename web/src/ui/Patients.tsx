@@ -187,7 +187,7 @@ function PatientForm({ initial, onSave, onDelete, onUse }: {
           <AnimatePresence initial={false}>
             {confirmDelete && (
               <motion.div className="notice danger" {...ENTER}>
-                Deletes this record from this phone. It cannot be undone (a backup made earlier still contains it).
+                Deletes this record from this phone. It cannot be undone (a backup made earlier still contains it). Prescriptions already finalized for this patient are kept, with the details printed on them.
                 <TypeToConfirm word="DELETE" action="Delete patient" onConfirm={() => void onDelete()} />
               </motion.div>
             )}

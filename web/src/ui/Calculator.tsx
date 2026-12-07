@@ -3,7 +3,8 @@
 
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type Transition } from 'motion/react'
 import { useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { fmt, isVerified, manualDoseAllowed, mgPerMl, quantityAmount, type DoseResult, type DrugDataFile, type Product } from '../engine'
+import { fmt, isVerified, manualDoseAllowed, mgPerMl, quantityAmount, type ConfirmedDose, type DoseResult, type DrugDataFile, type Product } from '../engine'
+import { needsOverrideReason, patientMatch } from '../rx/rules'
 import {
   chooseDrug,
   chooseRule,
@@ -31,12 +32,16 @@ const ENTER = {
   exit: { opacity: 0, y: -6, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } },
 } as const
 
-export function Calculator({ data, s, setS, patients, onSaveWeight }: {
+export type AddToRxResult = { ok: true; message: string } | { ok: false; message: string; separate?: boolean }
+
+export function Calculator({ data, s, setS, patients, onSaveWeight, onAddToRx, onOpenRx }: {
   data: DrugDataFile
   s: ScreenState
   setS: Dispatch<SetStateAction<ScreenState>>
   patients: Patient[]
   onSaveWeight: (patientId: string, kg: number) => Promise<void>
+  onAddToRx: (c: ConfirmedDose, reason: string | null, separate: boolean) => Promise<AddToRxResult>
+  onOpenRx: () => void
 }) {
   const v = useMemo(() => view(data, s), [data, s])
   const reduce = useReducedMotion()
@@ -160,6 +165,10 @@ export function Calculator({ data, s, setS, patients, onSaveWeight }: {
                   </div>
                 )}
                 <ConfirmCard data={data} r={r} v={v} setS={setS} />
+                {v.confirmed && (
+                  <AddToRx key={v.key} s={s} confirmed={v.confirmed} patients={patients} onSaveWeight={onSaveWeight} onAdd={onAddToRx} onOpenRx={onOpenRx}
+                    usePatientAge={(p) => setS((st) => withPatient(data, st, p, todayISO()))} />
+                )}
               </motion.div>
             )}
 
@@ -512,11 +521,85 @@ function ConfirmCard({ data, r, v, setS }: { data: DrugDataFile; r: DoseResult; 
             {c.finalExceedsRuleMaximum && r.ruleMaximumMgPerDose != null && (
               <div className="over-rule">Final dose is above the rule's maximum of {fmt(r.ruleMaximumMgPerDose)} mg (doctor override).</div>
             )}
-            <div className="fine" style={{ marginTop: 4 }}>Adding to a prescription arrives in Milestone 5.</div>
           </motion.div>
         )}
       </AnimatePresence>
     </section>
+  )
+}
+
+/** "Add to prescription": only for the saved patient whose own weight and age made the dose. */
+function AddToRx({ s, confirmed, patients, onSaveWeight, onAdd, onOpenRx, usePatientAge }: {
+  s: ScreenState; confirmed: ConfirmedDose; patients: Patient[]
+  onSaveWeight: (patientId: string, kg: number) => Promise<void>
+  onAdd: (c: ConfirmedDose, reason: string | null, separate: boolean) => Promise<AddToRxResult>
+  onOpenRx: () => void
+  usePatientAge: (p: Patient) => void
+}) {
+  const patient = patients.find((p) => p.id === s.inputs.patientId) ?? null
+  const match = patientMatch(s.inputs, patient, todayISO())
+  const needReason = needsOverrideReason(confirmed)
+  const [reason, setReason] = useState('')
+  const [result, setResult] = useState<AddToRxResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const add = async (separate: boolean) => {
+    setBusy(true)
+    try {
+      setResult(await onAdd(confirmed, needReason ? reason : null, separate))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <motion.section className="card add-rx" {...ENTER}>
+      <h2 className="card-title">Prescription</h2>
+      {!match.ok ? (
+        <div className="notice">
+          <p style={{ margin: 0 }}>{match.message}</p>
+          {match.kind === 'weight' && patient && match.typedKg != null && match.typedKg > 0 && (
+            <motion.button type="button" className="secondary-btn" onClick={() => void onSaveWeight(patient.id, match.typedKg!)} {...PRESS}>
+              Save {fmt(match.typedKg)} kg as {patient.firstName}'s weight today
+            </motion.button>
+          )}
+          {match.kind === 'noWeight' && patient && match.typedKg != null && match.typedKg > 0 && (
+            <motion.button type="button" className="secondary-btn" onClick={() => void onSaveWeight(patient.id, match.typedKg!)} {...PRESS}>
+              Save {fmt(match.typedKg)} kg as {patient.firstName}'s weight today
+            </motion.button>
+          )}
+          {match.kind === 'age' && patient && (
+            <motion.button type="button" className="secondary-btn" onClick={() => usePatientAge(patient)} {...PRESS}>
+              Start again with {patient.firstName}'s details
+            </motion.button>
+          )}
+        </div>
+      ) : result?.ok ? (
+        <motion.div className="confirmed" role="status" {...ENTER}>
+          <div className="title">{result.message}</div>
+          <motion.button type="button" className="primary-btn" onClick={onOpenRx} {...PRESS}>Open prescription</motion.button>
+        </motion.div>
+      ) : (
+        <>
+          {needReason && (
+            <div className="field">
+              <span className="label">Reason for this dose (required; kept in the log, not printed)</span>
+              <div className="input-wrap">
+                <input aria-label="Reason for this dose" value={reason} maxLength={200} placeholder="e.g. Rounded to a full syringe mark"
+                  onChange={(e) => setReason(e.target.value)} />
+              </div>
+            </div>
+          )}
+          {result && !result.ok && <p className="error-text" role="alert">{result.message}</p>}
+          {result && !result.ok && result.separate ? (
+            <motion.button type="button" className="primary-btn" disabled={busy} onClick={() => void add(true)} {...PRESS}>Start a separate prescription</motion.button>
+          ) : (
+            <motion.button type="button" className="primary-btn" data-testid="add-to-rx" disabled={busy || (needReason && reason.trim().length < 3)}
+              onClick={() => void add(false)} {...PRESS}>
+              Add to {patient ? `${patient.firstName}'s` : 'the'} prescription
+            </motion.button>
+          )}
+        </>
+      )}
+    </motion.section>
   )
 }
 

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { emptyDoctor, type Doctor } from '../store/types'
 import { enrollPasskey, passkeysAvailable } from '../store/passkey'
-import { BackupPasscodeWrong, makeBackup, MIN_PASSCODE_LENGTH, readBackup, type Vault } from '../store/vault'
+import { BackupPasscodeWrong, compareLogs, makeBackup, MIN_PASSCODE_LENGTH, readBackup, type Vault } from '../store/vault'
 import { ENTER, passcodeHint, PasscodeSheet, PRESS, Sheet, TextField, TypeToConfirm } from './common'
 import { SignaturePad } from './SignaturePad'
 
@@ -162,6 +162,14 @@ function BackupCard({ vault, onDataReplaced }: { vault: Vault; onDataReplaced: (
   const [sheet, setSheet] = useState<'export' | 'restore' | null>(null)
   const [file, setFile] = useState<unknown>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [pending, setPending] = useState<{ data: Awaited<ReturnType<typeof readBackup>>; lost: number; diverged: boolean } | null>(null)
+  const [restoreError, setRestoreError] = useState<string | null>(null)
+
+  const apply = async (data: Awaited<ReturnType<typeof readBackup>>) => {
+    await vault.replaceAll(data)
+    await onDataReplaced()
+    setMsg(`Restored ${data.patients.length} patient${data.patients.length === 1 ? '' : 's'} and ${data.rxs.length} prescription${data.rxs.length === 1 ? '' : 's'}.`)
+  }
   const inputRef = useRef<HTMLInputElement>(null)
 
   const exportBackup = async (pass: string) => {
@@ -202,7 +210,7 @@ function BackupCard({ vault, onDataReplaced }: { vault: Vault; onDataReplaced: (
   return (
     <section className="card">
       <h2 className="card-title">Backup</h2>
-      <p className="hint">An encrypted file with the doctor profile and all patients. Restore it on a new phone, or after erasing.</p>
+      <p className="hint">An encrypted file with the doctor profile, all patients and all prescriptions. Restore it on a new phone, or after erasing.</p>
       <div className="btn-row">
         <motion.button type="button" className="secondary-btn" onClick={() => setSheet('export')} {...PRESS}>Make backup</motion.button>
         <motion.button type="button" className="secondary-btn" onClick={() => inputRef.current?.click()} {...PRESS}>Restore…</motion.button>
@@ -212,18 +220,40 @@ function BackupCard({ vault, onDataReplaced }: { vault: Vault; onDataReplaced: (
       <PasscodeSheet open={sheet === 'export'} title="Make backup" message="The backup is encrypted with your current passcode." action="Make backup"
         onClose={() => setSheet(null)} onSubmit={exportBackup} />
       <PasscodeSheet open={sheet === 'restore'} title="Restore backup"
-        message="Enter the passcode that was in use when this backup was made. This REPLACES every patient and the profile on this phone."
+        message="Enter the passcode that was in use when this backup was made. This REPLACES every patient, prescription and the profile on this phone."
         action="Replace with backup" onClose={() => setSheet(null)}
         onSubmit={async (pass) => {
+          let data: Awaited<ReturnType<typeof readBackup>>
           try {
-            const data = await readBackup(file, pass)
-            await vault.replaceAll(data)
-            await onDataReplaced()
-            setMsg(`Restored ${data.patients.length} patient${data.patients.length === 1 ? '' : 's'}.`)
+            data = await readBackup(file, pass)
           } catch (e) {
             throw new Error(e instanceof BackupPasscodeWrong ? 'Wrong passcode for this backup.' : 'That file is not a valid DosageRx backup.')
           }
+          // Issued prescriptions must be kept: warn before an older backup removes newer ones.
+          const current = (await vault.loadRxBook()).log
+          const rel = compareLogs(current, data.log)
+          if (rel === 'behind' || rel === 'diverged') {
+            setRestoreError(null)
+            setPending({ data, lost: current.length - data.log.length, diverged: rel === 'diverged' })
+            return
+          }
+          await apply(data)
         }} />
+      <Sheet open={pending !== null} onClose={() => setPending(null)} title="This backup is older">
+        {pending && (
+          <div className="notice danger">
+            {pending.diverged
+              ? "This backup's prescription log does not match the one on this phone. Restoring it removes prescriptions recorded on this phone."
+              : `This backup is missing ${pending.lost} prescription log entr${pending.lost === 1 ? 'y' : 'ies'} recorded on this phone since it was made. Restoring removes them.`}
+            {' '}Issued prescriptions should be kept: make a backup of this phone first.
+            <TypeToConfirm word="REPLACE" action="Replace anyway" onConfirm={() => {
+              const d = pending.data
+              void apply(d).then(() => setPending(null), (e: unknown) => setRestoreError(e instanceof Error ? e.message : String(e)))
+            }} />
+            {restoreError && <p className="error-text" role="alert">{restoreError}</p>}
+          </div>
+        )}
+      </Sheet>
     </section>
   )
 }

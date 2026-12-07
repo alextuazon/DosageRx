@@ -7,22 +7,26 @@
 
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
-import { isVerified, type DrugDataFile } from '../engine'
+import { isVerified, type ConfirmedDose, type DrugDataFile } from '../engine'
+import { buildRx, canAddToDraft, finalizeCheck, makeItem, patientMatch, verificationCode } from '../rx/rules'
+import type { Draft, Rx } from '../rx/types'
 import { emptyState, withPatient, type ScreenState } from '../screen/state'
 import { todayISO } from '../store/age'
 import type { Doctor, Patient } from '../store/types'
-import { Vault } from '../store/vault'
-import { Calculator } from './Calculator'
+import { Vault, type RxBook } from '../store/vault'
+import { Calculator, type AddToRxResult } from './Calculator'
 import { PRESS, SPRING } from './common'
 import { InstallGate, isIOS, isStandalone, Setup, Unlock } from './Lock'
 import { PatientsScreen } from './Patients'
 import { ProfileScreen } from './Profile'
+import { RxScreen } from './RxScreen'
 import { Logo } from './visuals'
 
 const IDLE_MS = 5 * 60_000
 const BACKGROUND_MS = 60_000
 const SCREENS = [
   { id: 'dose', label: 'Dose' },
+  { id: 'rx', label: 'Rx' },
   { id: 'patients', label: 'Patients' },
   { id: 'profile', label: 'Profile' },
 ] as const
@@ -41,6 +45,8 @@ export function Shell({ data }: { data: DrugDataFile }) {
   const [calc, setCalc] = useState<ScreenState>(emptyState)
   const [doctor, setDoctor] = useState<Doctor | null>(null)
   const [patients, setPatients] = useState<Patient[]>([])
+  const [drafts, setDrafts] = useState<Draft[]>([])
+  const [book, setBook] = useState<RxBook | null>(null)
   const reduce = useReducedMotion()
   const [verified] = useState(() => fullyVerified(data))
 
@@ -60,12 +66,16 @@ export function Shell({ data }: { data: DrugDataFile }) {
   const loadRecords = useCallback(async (v: Vault) => {
     setDoctor(await v.getDoctor())
     setPatients(await v.listPatients())
+    setDrafts(await v.listDrafts())
+    setBook(await v.loadRxBook())
   }, [])
 
   const lock = useCallback(() => {
     vault?.lock()
     setDoctor(null)
     setPatients([])
+    setDrafts([])
+    setBook(null)
     setCalc(emptyState)
     setScreen('dose')
     setStatus((s) => (s === 'unlocked' ? 'locked' : s))
@@ -110,6 +120,8 @@ export function Shell({ data }: { data: DrugDataFile }) {
     setVault(null)
     setDoctor(null)
     setPatients([])
+    setDrafts([])
+    setBook(null)
     setCalc(emptyState)
     setScreen('dose')
     setStatus('loading')
@@ -133,6 +145,42 @@ export function Shell({ data }: { data: DrugDataFile }) {
     return <Setup vault={vault} onDone={() => void onUnlocked().then(() => go('profile'))} />
   }
   if (status === 'locked') return <Unlock vault={vault} onUnlocked={() => void onUnlocked()} onWiped={() => void onWiped()} />
+
+  const addToRx = async (c: ConfirmedDose, reason: string | null, separate: boolean): Promise<AddToRxResult> => {
+    const today = todayISO()
+    const p = patients.find((x) => x.id === calc.inputs.patientId) ?? null
+    const match = patientMatch(calc.inputs, p, today)
+    if (!match.ok || !p) return { ok: false, message: match.ok ? 'Choose the saved patient first.' : match.message }
+    const now = new Date()
+    const made = makeItem(data, calc.inputs, c, match, reason, now, crypto.randomUUID())
+    if (!made.ok) return made
+    const existing = separate ? undefined : [...drafts].reverse().find((d) => d.patientId === p.id)
+    const draft: Draft = existing ?? { id: crypto.randomUUID(), patientId: p.id, items: [], createdAt: now.toISOString(), updatedAt: now.toISOString() }
+    const can = canAddToDraft(draft, made.item)
+    if (!can.ok) return can
+    const next = { ...draft, items: [...draft.items, made.item], updatedAt: now.toISOString() }
+    await vault.putDraft(next)
+    setDrafts(await vault.listDrafts())
+    return { ok: true, message: `Added to ${p.firstName}'s prescription (${next.items.length} medicine${next.items.length === 1 ? '' : 's'}).` }
+  }
+
+  const finalize = async (d: Draft): Promise<Rx> => {
+    const today = todayISO()
+    const p = patients.find((x) => x.id === d.patientId) ?? null
+    const check = finalizeCheck(data, d, doctor, p, today)
+    if (check.blocking.length || !doctor || !p) throw new Error(check.blocking[0] ?? 'Cannot finalize.')
+    const current = await vault.loadRxBook()
+    const now = new Date()
+    const serialNo = current.log.filter((e) => e.type === 'finalize').length + 1
+    const rx = buildRx({ f: data, draft: d, doctor, patient: p, today, now, id: crypto.randomUUID(), serialNo, code: verificationCode() })
+    try {
+      await vault.finalizeRx(rx, d.id, now.toISOString())
+    } finally {
+      setDrafts(await vault.listDrafts())
+      setBook(await vault.loadRxBook())
+    }
+    return rx
+  }
 
   const page: Variants = {
     initial: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * 28 }),
@@ -169,7 +217,7 @@ export function Shell({ data }: { data: DrugDataFile }) {
       <AnimatePresence mode="wait" custom={dir} initial={false}>
         <motion.div key={screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
           {screen === 'dose' && (
-            <Calculator data={data} s={calc} setS={setCalc} patients={patients}
+            <Calculator data={data} s={calc} setS={setCalc} patients={patients} onAddToRx={addToRx} onOpenRx={() => go('rx')}
               onSaveWeight={async (id, kg) => {
                 const p = patients.find((x) => x.id === id)
                 if (!p) return
@@ -180,11 +228,31 @@ export function Shell({ data }: { data: DrugDataFile }) {
                 setPatients((ps) => ps.map((x) => (x.id === id ? next : x)))
               }} />
           )}
+          {screen === 'rx' && (
+            <RxScreen data={data} drafts={drafts} book={book} doctor={doctor} patients={patients} onGoProfile={() => go('profile')}
+              onSaveDraft={async (d) => {
+                // Show the edit at once (typing), then store it.
+                setDrafts((ds) => (d.items.length === 0 ? ds.filter((x) => x.id !== d.id) : ds.map((x) => (x.id === d.id ? d : x))))
+                if (d.items.length === 0) await vault.deleteDraft(d.id)
+                else await vault.putDraft(d)
+              }}
+              onDeleteDraft={async (id) => { await vault.deleteDraft(id); setDrafts(await vault.listDrafts()) }}
+              onFinalize={finalize}
+              onVoid={async (rxId, reason) => {
+                try {
+                  await vault.voidRx({ rxId, reason, at: new Date().toISOString() })
+                } finally {
+                  setBook(await vault.loadRxBook())
+                }
+              }} />
+          )}
           {screen === 'patients' && (
             <PatientsScreen patients={patients}
               onSave={async (p) => { await vault.putPatient(p); setPatients(await vault.listPatients()) }}
               onDelete={async (id) => {
                 await vault.deletePatient(id)
+                for (const d of drafts) if (d.patientId === id) await vault.deleteDraft(d.id)
+                setDrafts(await vault.listDrafts())
                 setPatients(await vault.listPatients())
                 setCalc((c) => (c.inputs.patientId === id ? emptyState : c))
               }}
