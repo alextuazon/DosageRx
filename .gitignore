@@ -9,3 +9,6 @@ Packages/DoseEngine/.swiftpm/
 node_modules/
 dist/
 dev-dist/
+
+# Source documents stay local (not published)
+data/sources/

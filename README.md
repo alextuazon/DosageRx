@@ -10,7 +10,7 @@ A tool for a licensed physician. It never suggests a drug; it only calculates th
 | Path | What |
 |---|---|
 | `data/drugs.json` | Versioned drug data: drugs, products, rounding profiles, dose rules. Every item ships `verified: false`; every missing or conflicting value has a `TODO(field)` note. |
-| `data/sources/` | Source documents: PNF 8th ed. EML (PDF + text), research notes, the user-supplied rounding table. |
+| `data/sources/` | Source documents (PNF 8th ed. EML, research notes, the user-supplied rounding table). Kept on the developer's Mac only, not published in this repository. |
 | `Packages/DoseEngine/` | Pure Swift package: data models, validation, (Milestone 2) dose engine. No UI. |
 | `DosageRx/` | iPhone app (SwiftUI). |
 | `project.yml` | XcodeGen spec. Run `xcodegen generate` after adding files. |
