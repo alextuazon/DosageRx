@@ -58,3 +58,13 @@ data and the Face ID passkey behind on the old one.
 - Stored in the vault as an overlay over the bundled `drugs.json`, included in backups. Changes that fail the data check are refused when saved.
 - A verification stores the values hash: any later change to the values un-verifies the item. Issued prescriptions stay frozen and record any overridden values they used.
 - Known limitation: an override keeps replacing a value even if a new bundled data version changes it.
+
+## End-to-end tests, export and erase (M8)
+
+- `npm run e2e` builds the app, serves it on port 5299 and runs Playwright in WebKit (closest to iPhone Safari) and the installed Google Chrome. Each test starts with empty storage; the dev server's data is never touched. First time: `npx playwright install webkit`.
+- `e2e/full-flow.spec.ts`: first launch → profile and signature → patient → dose → add to Rx → finalize → PDF download (A5, title, nothing drawn off the page) → void → encrypted backup → erase (no data left in browser storage) → new passcode → restore with the backup's passcode → same log, intact.
+- `e2e/guards.spec.ts`: an antibiotic goes on a separate prescription; an edited dose needs a reason that is not printed; a retyped weight blocks adding until saved; a tampered log shows the broken-log banner and finalize is refused; patient record PDF.
+- Patient sheet → "Export record (PDF)": the child's details, consent, weight history and prescriptions, for the parent or guardian (RA 10173 right of access). File name `Patient-record-<date>.pdf`, no name in the file name or properties.
+- Deleting a patient keeps their issued prescriptions (medical record); the profile, weights and drafts go.
+- Erase removes the whole database. The Face ID passkey stays in iCloud Keychain (Passwords app); a web page cannot delete it.
+- Not covered by these tests: the iOS share sheet, printing, Face ID, and how long iOS keeps the storage.
