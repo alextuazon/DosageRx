@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { fmt } from '../engine'
 import { ageFromBirthDate, isValidDate, todayISO } from '../store/age'
+import type { Rx } from '../rx/types'
 import { latestWeight, patientName, type Patient } from '../store/types'
 import { ENTER, PRESS, Segmented, Sheet, SPRING, TextField, TypeToConfirm } from './common'
 
@@ -13,8 +14,10 @@ export function ageLabel(birthDate: string): string {
   return a.months ? `${a.years} y ${a.months} mo` : `${a.years} y`
 }
 
-export function PatientsScreen({ patients, onSave, onDelete, onUse }: {
+export function PatientsScreen({ patients, rxs = [], voided = new Set<string>(), onSave, onDelete, onUse }: {
   patients: Patient[]
+  rxs?: Rx[]
+  voided?: ReadonlySet<string>
   onSave: (p: Patient) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onUse: (p: Patient) => void
@@ -67,6 +70,27 @@ export function PatientsScreen({ patients, onSave, onDelete, onUse }: {
             onDelete={editing === 'new' ? undefined : async () => { await onDelete(editing.id); setEditing(null) }}
             onUse={editing === 'new' ? undefined : () => { onUse(editing); setEditing(null) }}
           />
+        )}
+        {editing !== null && editing !== 'new' && (
+          <section className="patient-rx">
+            <h3 className="card-title">Prescriptions</h3>
+            {rxs.filter((r) => r.patient.id === editing.id).length === 0 ? (
+              <p className="hint">None issued yet.</p>
+            ) : (
+              <ul className="rx-list">
+                {rxs.filter((r) => r.patient.id === editing.id).map((r) => (
+                  <li key={r.id} className="rx-row static">
+                    <span className="grow">
+                      <span className="rx-row-name">{r.items.map((i) => i.genericName).join(', ')}</span>
+                      <span className="sub">{r.issuedOn} · {fmt(r.patient.weightKg)} kg</span>
+                    </span>
+                    {voided.has(r.id) && <span className="badge void">VOID</span>}
+                    <span className="sub mono">{r.serial}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         )}
       </Sheet>
     </div>

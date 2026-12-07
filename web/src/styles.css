@@ -399,5 +399,8 @@ input { font: inherit; }
 .rx-unverified { font-size: 11px; color: #8a4b00; margin: 10px 0 0; font-family: -apple-system, sans-serif; }
 .rx-void-note { font-size: 12px; color: var(--danger); font-weight: 700; margin: 8px 0 0; font-family: -apple-system, sans-serif; }
 .rx-watermark, .rx-void-stamp { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-family: -apple-system, sans-serif; font-weight: 900; letter-spacing: 0.08em; transform: rotate(-28deg); }
-.rx-watermark { font-size: 84px; color: rgba(163, 95, 0, 0.12); }
-.rx-void-stamp { font-size: 96px; color: rgba(194, 48, 42, 0.22); }
+.rx-doc { container-type: inline-size; }
+.rx-watermark { font-size: min(84px, 24cqw); color: rgba(163, 95, 0, 0.12); }
+.rx-void-stamp { font-size: min(96px, 28cqw); color: rgba(194, 48, 42, 0.22); }
+.patient-rx { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
+.rx-row.static { cursor: default; }

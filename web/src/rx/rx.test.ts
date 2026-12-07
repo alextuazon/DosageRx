@@ -178,7 +178,7 @@ describe('finalize check', () => {
     expect(rx.patient).toMatchObject({ ageYears: 2, ageMonths: 5, weightKg: 12 })
     expect(RxSchema.parse(rx)).toBeTruthy()
     const amox = { ...itemFor(amoxDose()), durationDays: 7, totalQuantity: 100 }
-    expect(buildRx({ f, draft: draftOf(amox), doctor, patient: ana, today: TODAY, now: NOW, id: 'r2', serialNo: 1, code: 'ABCD-EFGH' }).validUntil).toBe('2026-12-15')
+    expect(buildRx({ f, draft: draftOf(amox), doctor, patient: ana, today: TODAY, now: NOW, id: 'r2', serialNo: 1, code: 'ABCD-EFGH' }).validUntil).toBe('2026-12-14')
     expect(RxSchema.safeParse({ ...rx, items: [amox, paraItem()] }).success).toBe(false)
   })
   it('verification codes use the unambiguous alphabet', () => {
@@ -273,11 +273,15 @@ describe('vault prescriptions', () => {
     const v2 = await Vault.open({ factory })
     await v2.unlock('tamarind42')
     // Both read an empty log, then both try to append entry 1.
-    await Promise.allSettled([v.finalizeRx(rxOf('a', 1), null, NOW.toISOString()), v2.finalizeRx(rxOf('b', 1), null, NOW.toISOString())])
+    const results = await Promise.allSettled([v.finalizeRx(rxOf('a', 1), null, NOW.toISOString()), v2.finalizeRx(rxOf('b', 1), null, NOW.toISOString())])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0].reason).toBeInstanceOf(StorageConflict)
     const book = await v.loadRxBook()
     expect(book.check.ok).toBe(true)
-    expect(book.log.map((e) => e.seq)).toEqual(book.log.map((_, i) => i + 1))
-    expect(book.rxs.length).toBe(book.log.length)
+    expect(book.log).toHaveLength(1)
+    expect(book.rxs).toHaveLength(1)
   })
 
   it('a failed write leaves neither the prescription nor the entry', async () => {

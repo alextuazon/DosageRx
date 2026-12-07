@@ -18,7 +18,7 @@ export function RxDocument({ rx, data, voided, logHash, qr }: { rx: Rx; data?: D
   const name = `${p.lastName.toUpperCase()}, ${p.firstName}${p.middleName ? ` ${p.middleName}` : ''}`
   return (
     <article className={`rx-doc${voided ? ' is-void' : ''}${rx.usedUnverifiedData ? ' is-draft' : ''}`} aria-label={`Prescription ${rx.serial}`}>
-      {rx.usedUnverifiedData && <div className="rx-watermark" aria-hidden>DRAFT</div>}
+      {rx.usedUnverifiedData && !voided && <div className="rx-watermark" aria-hidden>DRAFT</div>}
       {voided && <div className="rx-void-stamp" aria-hidden>VOID</div>}
       <header className="rx-head">
         <div className="rx-doctor">{d.fullName}{d.credentials ? `, ${d.credentials}` : ''}</div>

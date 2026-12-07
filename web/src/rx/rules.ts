@@ -18,8 +18,9 @@ import { ageFromBirthDate, isValidDate } from '../store/age'
 import { latestWeight, type Doctor, type Patient } from '../store/types'
 import type { Draft, Rx, RxItem, RxPatient } from './types'
 
-/** Anti-infective e-prescriptions are valid 7 days (FDA Circular 2020-007, COVID-era; current
- *  status unconfirmed, applied as the cautious choice). */
+/** Anti-infective e-prescriptions are valid 1 week (FDA Circular 2020-007, COVID-era; current
+ *  status unconfirmed, applied as the cautious choice). Counted inclusive of the issue day:
+ *  issued 8 Dec, valid until 14 Dec. */
 export const ANTI_INFECTIVE_VALID_DAYS = 7
 
 /** True when the doctor must write a reason before this dose goes on a prescription. */
@@ -284,7 +285,7 @@ export function buildRx(args: {
     verificationCode: args.code,
     issuedAt: now.toISOString(),
     issuedOn: today,
-    validUntil: anti ? addDays(today, ANTI_INFECTIVE_VALID_DAYS) : null,
+    validUntil: anti ? addDays(today, ANTI_INFECTIVE_VALID_DAYS - 1) : null,
     doctor: {
       fullName: doctor.fullName.trim(),
       credentials: doctor.credentials.trim(),

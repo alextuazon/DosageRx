@@ -247,7 +247,7 @@ export function Shell({ data }: { data: DrugDataFile }) {
               }} />
           )}
           {screen === 'patients' && (
-            <PatientsScreen patients={patients}
+            <PatientsScreen patients={patients} rxs={book?.rxs ?? []} voided={new Set((book?.voids ?? []).map((v) => v.rxId))}
               onSave={async (p) => { await vault.putPatient(p); setPatients(await vault.listPatients()) }}
               onDelete={async (id) => {
                 await vault.deletePatient(id)
