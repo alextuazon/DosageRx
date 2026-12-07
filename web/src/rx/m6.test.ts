@@ -76,3 +76,27 @@ describe('PDF', () => {
     await expect(rxPdf(odd)).resolves.toBeInstanceOf(Uint8Array)
   })
 })
+
+describe('patient record PDF (M8)', () => {
+  const patient = {
+    id: 'p1', lastName: 'Santo Niño', firstName: 'José', middleName: 'Reyes', birthDate: '2021-06-19', sex: 'male' as const,
+    address: 'Calamba, Laguna', weights: [{ date: '2026-11-30', kg: 16.2 }, { date: '2026-06-01', kg: 15 }],
+    consent: { date: '2026-06-01', by: 'parent' as const }, createdAt: '2026-06-01T00:00:00Z', updatedAt: '2026-11-30T00:00:00Z',
+  }
+  it('has a generic file name and title (no patient name in the properties)', async () => {
+    const { patientPdf, patientPdfFileName } = await import('./patientPdf')
+    const other = { ...rx, id: 'r2', serial: '2026-000099', patient: { ...rx.patient, id: 'p2' } }
+    const bytes = await patientPdf(patient, [rx, other], { voided: new Set(['r1']), today: '2026-12-08' })
+    const doc = await PDFDocument.load(bytes)
+    expect(doc.getTitle()).toBe('Patient record')
+    expect(doc.getAuthor() ?? '').not.toMatch(/Niño|José/)
+    expect(doc.getSubject() ?? '').not.toMatch(/Niño|José/)
+    expect(patientPdfFileName('2026-12-08')).toBe('Patient-record-2026-12-08.pdf')
+  })
+  it('spills onto more pages for long histories', async () => {
+    const { patientPdf } = await import('./patientPdf')
+    const many = Array.from({ length: 40 }, (_, i) => ({ ...rx, id: `r${i}`, serial: `2026-${String(i).padStart(6, '0')}` }))
+    const doc = await PDFDocument.load(await patientPdf(patient, many, { today: '2026-12-08' }))
+    expect(doc.getPageCount()).toBeGreaterThan(1)
+  })
+})

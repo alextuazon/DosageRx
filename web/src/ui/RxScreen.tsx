@@ -13,30 +13,13 @@ import { patientName, type Doctor, type Patient } from '../store/types'
 import type { RxBook } from '../store/vault'
 import { ENTER, PRESS, Sheet, TypeToConfirm } from './common'
 import { RxDocument } from './RxDocument'
+import { shareOrDownload } from './share'
 
 /** Builds the PDF (lazily loaded) and hands it to the share sheet; falls back to a download. */
 async function sharePdf(rx: Rx, data: DrugDataFile, voided: Void | null, logHash: string | null): Promise<string> {
   const { rxPdf, pdfFileName } = await import('../rx/pdf')
   const bytes = await rxPdf(rx, { data, voided, logHash })
-  const name = pdfFileName(rx)
-  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' })
-  const file = new File([blob], name, { type: 'application/pdf' })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: `Prescription ${rx.serial}` })
-      return 'Shared.'
-    } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return ''
-      throw e
-    }
-  }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  return `Saved ${name}.`
+  return shareOrDownload(bytes, pdfFileName(rx), `Prescription ${rx.serial}`)
 }
 
 export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, onDeleteDraft, onFinalize, onVoid, onGoProfile }: {

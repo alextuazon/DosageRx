@@ -268,8 +268,11 @@ function EraseCard({ vault, onWiped }: { vault: Vault; onWiped: () => void }) {
       <AnimatePresence initial={false}>
         {open && (
           <motion.div className="notice danger" {...ENTER}>
-            Deletes the passcode, Face ID setup, profile and every patient from this phone. It cannot be undone. Make a backup first if you
-            may need the records.
+            Deletes everything DosageRx keeps on this phone: the passcode, Face ID setup, profile and signature, every patient, drafts,
+            issued prescriptions and their log, and your reference-data verifications and overrides. It cannot be undone. Issued
+            prescriptions are medical records: make a backup first and keep it safe.
+            <p className="fine">The Face ID key itself stays in your iCloud Keychain; a web app cannot remove it. Delete it in the Passwords
+              app if you no longer need it.</p>
             <TypeToConfirm word="ERASE" action="Erase all DosageRx data" onConfirm={async () => {
               try { await vault.wipe(); onWiped() } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
             }} />

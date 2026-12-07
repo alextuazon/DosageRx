@@ -1,11 +1,12 @@
 // Patient list and the add/edit form. Saving needs recorded consent (RA 10173).
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
-import { fmt } from '../engine'
+import { fmt, type DrugDataFile } from '../engine'
 import { ageFromBirthDate, isValidDate, todayISO } from '../store/age'
 import type { Rx } from '../rx/types'
-import { latestWeight, patientName, type Patient } from '../store/types'
+import { latestWeight, patientName, type Doctor, type Patient } from '../store/types'
 import { ENTER, PRESS, Segmented, Sheet, SPRING, TextField, TypeToConfirm } from './common'
+import { shareOrDownload } from './share'
 
 export function ageLabel(birthDate: string): string {
   const a = ageFromBirthDate(birthDate)
@@ -14,10 +15,44 @@ export function ageLabel(birthDate: string): string {
   return a.months ? `${a.years} y ${a.months} mo` : `${a.years} y`
 }
 
-export function PatientsScreen({ patients, rxs = [], voided = new Set<string>(), onSave, onDelete, onUse }: {
+/** Readable PDF of one patient's record, for the parent/guardian (right of access). */
+function ExportRecord({ patient, rxs, voided, doctor, data }: {
+  patient: Patient; rxs: Rx[]; voided: ReadonlySet<string>; doctor: Doctor | null; data?: DrugDataFile
+}) {
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const run = async () => {
+    setBusy(true)
+    setMsg('')
+    try {
+      const { patientPdf, patientPdfFileName } = await import('../rx/patientPdf')
+      const today = todayISO()
+      const bytes = await patientPdf(patient, rxs, { voided, doctor, data, today })
+      setMsg(await shareOrDownload(bytes, patientPdfFileName(today), 'Patient record'))
+    } catch (e) {
+      setMsg(`Could not make the PDF: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="patient-rx">
+      <h3 className="card-title">Copy for the patient</h3>
+      <p className="hint">A PDF with these details, the weight history and the prescriptions above. Hand it only to the parent, guardian or patient.</p>
+      <motion.button type="button" className="secondary-btn" disabled={busy} onClick={() => void run()} {...PRESS}>
+        {busy ? 'Making PDF…' : 'Export record (PDF)'}
+      </motion.button>
+      {msg && <p className="fine" role="status">{msg}</p>}
+    </section>
+  )
+}
+
+export function PatientsScreen({ patients, rxs = [], voided = new Set<string>(), doctor = null, data, onSave, onDelete, onUse }: {
   patients: Patient[]
   rxs?: Rx[]
   voided?: ReadonlySet<string>
+  doctor?: Doctor | null
+  data?: DrugDataFile
   onSave: (p: Patient) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onUse: (p: Patient) => void
@@ -92,6 +127,7 @@ export function PatientsScreen({ patients, rxs = [], voided = new Set<string>(),
             )}
           </section>
         )}
+        {editing !== null && editing !== 'new' && <ExportRecord patient={editing} rxs={rxs} voided={voided} doctor={doctor} data={data} />}
       </Sheet>
     </div>
   )
