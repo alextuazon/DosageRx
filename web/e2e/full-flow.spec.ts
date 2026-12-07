@@ -108,4 +108,15 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await tab(page, 'Rx')
   await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toContainText(/void/i)
+
+  // After a restore the phone opens with ITS OWN passcode (the backup's passcode was only for reading the file).
+  await page.reload()
+  await page.getByLabel('Passcode', { exact: true }).fill('second-phone-55')
+  await page.getByLabel('Passcode', { exact: true }).press('Enter')
+  await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible()
+  await tab(page, 'Rx')
+  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toBeVisible()
+  await tab(page, 'Patients')
+  await expect(page.getByRole('button', { name: /Santos, Ana/ })).toBeVisible()
 })

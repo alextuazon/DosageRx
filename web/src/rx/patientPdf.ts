@@ -103,6 +103,8 @@ export async function patientPdf(
       line(`${it.genericName} ${it.productLabel}`, 10.5, sans, INK, M + 12)
       line(directions(it, opts.data), 10, sans, MUTED, M + 24)
     }
+    // Same wording as the prescription itself: the dose came from unverified reference data.
+    if (r.usedUnverifiedData) line('Calculated with reference values not yet verified by the prescriber.', 9.5, sansB, rgb(0.64, 0.37, 0), M + 12)
   }
   footer(page, doc.getPageCount())
   return doc.save()
