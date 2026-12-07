@@ -55,7 +55,7 @@ export const RxItemSchema = z
     /** True if any value it came from (drug, rule, product, rounding) is not physician-verified. */
     unverified: z.boolean(),
     /** Reference values the doctor had overridden when this was added (M7), for traceability. */
-    overrides: z.array(z.object({ key: z.string(), path: z.string(), value: z.number(), source: z.string() })).default([]),
+    overrides: z.array(z.object({ key: z.string(), path: z.string(), value: z.number(), source: z.string() })).optional(),
     dataVersion: z.string(),
     addedAt: z.string(),
   })

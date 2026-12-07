@@ -265,6 +265,16 @@ class Validator {
       this.positive(w, field, value)
     }
     this.range(w, 'duration_days', r.durationDays)
+    {
+      const d = r.dose
+      const range = d.type === 'mg_per_kg_dose' ? d.mgPerKgDose : d.type === 'mg_per_kg_day' ? d.mgPerKgDay : d.type === 'bsa' ? d.mgPerM2Dose : null
+      if (r.defaultValue != null && (!range || r.defaultValue < range.min || r.defaultValue > range.max))
+        this.fail(w, `default_value ${r.defaultValue} is outside the dose range`)
+      if (range && range.min < range.max && r.defaultValue == null) this.fail(w, 'needs a default_value (the dose has a range)')
+      const dd = r.durationDays
+      if (r.defaultDurationDays != null && (!dd || r.defaultDurationDays < dd.min || r.defaultDurationDays > dd.max))
+        this.fail(w, `default_duration_days ${r.defaultDurationDays} is outside duration_days`)
+    }
     if (r.clavulanateLimit) {
       this.positive(w, 'clavulanate_limit.max_mg_per_kg_day', r.clavulanateLimit.maxMgPerKgDay)
       this.positive(w, 'clavulanate_limit.max_mg_day', r.clavulanateLimit.maxMgDay)

@@ -1618,14 +1618,16 @@
         "TODO(max_mg_per_kg_day): doc gives 75 mg/kg/day, but 15 mg/kg x 4 doses = 60 mg/kg/day. Confirm 60 vs 75.",
         "TODO(max_dose_mg, max_daily_mg, adult_max_dose_mg, adult_max_daily_mg): 1 g/dose and 4 g/day are 'not yet confirmed' in research doc. Confirm vs BNFc.",
         "TODO(min_age_months): 'not licensed by mouth under 2 months' (NHS Borders). Confirm hard block vs warning.",
-        "TODO(reference.url): research doc PDF shows link text only."
+        "TODO(reference.url): research doc PDF shows link text only.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_value": 15
     },
     {
       "id": "ibuprofen-fever-pain",
@@ -1738,14 +1740,16 @@
         "TODO(max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not given. Confirm vs BNFc.",
         "TODO(min_age_months): not given; research doc covers children older than 1 month only.",
         "TODO(duration_days): not given.",
-        "TODO(reference.url): research doc PDF shows link text only."
+        "TODO(reference.url): research doc PDF shows link text only.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_value": 20
     },
     {
       "id": "amoxicillin-severe",
@@ -1852,14 +1856,16 @@
       "todos": [
         "TODO(min_age_months): not given; confirm guideline age range.",
         "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
-        "TODO(max_daily_mg): 1500 mg/day is from the appendix block (2012-era wording, 'areas with proven low antibiotic resistance'); the 2021 main text states no maximum. Confirm."
+        "TODO(max_daily_mg): 1500 mg/day is from the appendix block (2012-era wording, 'areas with proven low antibiotic resistance'); the 2021 main text states no maximum. Confirm.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_value": 45
     },
     {
       "id": "amoxicillin-cap-high",
@@ -1913,14 +1919,17 @@
       "todos": [
         "TODO(min_age_months): not given; confirm guideline age range.",
         "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
-        "TODO(max_daily_mg): appendix block says '90 mk/kg/day maximum dose of 1500 mg/day' (typo in source), which conflicts with 80-90 mg/kg/day for heavier children. Left empty. Confirm."
+        "TODO(max_daily_mg): appendix block says '90 mk/kg/day maximum dose of 1500 mg/day' (typo in source), which conflicts with 80-90 mg/kg/day for heavier children. Left empty. Confirm.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_value": 85,
+      "default_duration_days": 7
     },
     {
       "id": "co-amoxiclav-cap",
@@ -1976,14 +1985,16 @@
         "TODO(clavulanate_limit): 12.5 mg/kg/day or 375 mg/day from MSF via research doc. Confirm vs BNFc.",
         "TODO(min_age_months): not given.",
         "TODO(duration_days): not given.",
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm."
+        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_value": 85
     },
     {
       "id": "co-amoxiclav-aom-sinusitis-bites",
@@ -2091,14 +2102,16 @@
       "notes": [],
       "todos": [
         "TODO(min_age_months): not given.",
-        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm."
+        "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_value": 25
     },
     {
       "id": "azithromycin-cap-3-day",
@@ -2153,14 +2166,16 @@
         "TODO(duration_days): doc says 3-5 days. Confirm.",
         "TODO(min_age_months): not given.",
         "TODO(max_dose_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): not stated in the 2021 PCAP main recommendations. Confirm.",
-        "TODO(max_daily_mg): 500 mg/day from the PCAP appendix block. Confirm."
+        "TODO(max_daily_mg): 500 mg/day from the PCAP appendix block. Confirm.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_duration_days": 3
     },
     {
       "id": "azithromycin-cap-5-day-day-1",
@@ -2481,14 +2496,16 @@
         "TODO(max_dose_mg, max_daily_mg, max_mg_per_kg_day, adult_max_dose_mg, adult_max_daily_mg): research doc says max 'None'. Confirm.",
         "TODO(min_age_months): not stated; app scope excludes neonates.",
         "TODO(bands): upper band has no age limit in the doc; confirm upper age.",
-        "TODO(reference.url): research doc PDF shows link text only."
+        "TODO(reference.url): research doc PDF shows link text only.",
+        "TODO(default_value, default_duration_days): starting value picked inside the source range as a placeholder (2026-12-08); replace with the teacher's / Doc Yee's value."
       ],
       "verification": {
         "verified": false,
         "verified_by": null,
         "verified_on": null,
         "values_hash": null
-      }
+      },
+      "default_duration_days": 10
     }
   ]
 }

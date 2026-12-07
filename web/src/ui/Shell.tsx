@@ -1,4 +1,5 @@
-// The app around the calculator: vault lock state, the three screens, auto-lock.
+// The app: vault lock state, first-launch setup, the home screen with the step-by-step
+// prescription flow, small links to Patients / Issued / Settings, and auto-lock.
 //
 // Auto-lock: 5 minutes without a tap or key, or 1 minute in the background. iOS pauses
 // timers in the background, so the background rule compares timestamps on return.
@@ -7,45 +8,39 @@
 
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { isVerified, type ConfirmedDose, type DrugDataFile } from '../engine'
-import { buildRx, canAddToDraft, finalizeCheck, makeItem, patientMatch, verificationCode } from '../rx/rules'
+import { type DrugDataFile } from '../engine'
+import { buildRx, canAddToDraft, finalizeCheck, makeItem, patientMatch, suggestedTotal, verificationCode } from '../rx/rules'
 import type { Draft, Rx } from '../rx/types'
-import { emptyState, withPatient, type ScreenState } from '../screen/state'
+import { view, type ScreenState } from '../screen/state'
 import { todayISO } from '../store/age'
 import type { Doctor, Patient } from '../store/types'
 import { applyOverlay, type Overlay } from '../store/overlay'
 import { Vault, type RxBook } from '../store/vault'
-import { Calculator, type AddToRxResult } from './Calculator'
-import { PRESS, SPRING } from './common'
+import { PRESS } from './common'
 import { InstallGate, isIOS, isStandalone, Setup, Unlock } from './Lock'
 import { PatientsScreen } from './Patients'
 import { ProfileScreen } from './Profile'
 import { RefDataCard } from './RefData'
 import { RxScreen } from './RxScreen'
 import { Logo } from './visuals'
+import { DoctorSetup, doctorReady, Home, Review, Wizard, type AddOutcome } from './Wizard'
 
 const IDLE_MS = 5 * 60_000
 const BACKGROUND_MS = 60_000
-const SCREENS = [
-  { id: 'dose', label: 'Dose' },
-  { id: 'rx', label: 'Rx' },
-  { id: 'patients', label: 'Patients' },
-  { id: 'profile', label: 'Profile' },
-] as const
-type ScreenId = (typeof SCREENS)[number]['id']
-
-const fullyVerified = (f: DrugDataFile) =>
-  f.drugs.every(isVerified.drug) && f.rules.every(isVerified.rule) && f.products.every(isVerified.product) &&
-  f.roundingProfiles.every(isVerified.profile) && isVerified.config(f.weightCheck)
+type ScreenId = 'home' | 'wizard' | 'review' | 'patients' | 'issued' | 'settings'
 
 export function Shell({ data: base }: { data: DrugDataFile }) {
   const [vault, setVault] = useState<Vault | null>(null)
   const [status, setStatus] = useState<'loading' | 'empty' | 'locked' | 'unlocked' | 'error'>('loading')
   const [openError, setOpenError] = useState<string | null>(null)
   const [skipGate, setSkipGate] = useState(false)
-  const [screen, setScreen] = useState<ScreenId>('dose')
+  const [screen, setScreen] = useState<ScreenId>('home')
   const [dir, setDir] = useState(1)
-  const [calc, setCalc] = useState<ScreenState>(emptyState)
+  /** Patient the wizard starts with (continue / use from Patients), and where it starts. */
+  const [wizStart, setWizStart] = useState<{ patientId: string; at: 'weight' | 'drug' } | null>(null)
+  const [wizKey, setWizKey] = useState(0)
+  const [reviewId, setReviewId] = useState<string | null>(null)
+  const [skipDoctor, setSkipDoctor] = useState(false)
   const [doctor, setDoctor] = useState<Doctor | null>(null)
   const [patients, setPatients] = useState<Patient[]>([])
   const [drafts, setDrafts] = useState<Draft[]>([])
@@ -56,7 +51,6 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
   // bundled data if the merge does not validate.
   const merged = useMemo(() => applyOverlay(base, overlay), [base, overlay])
   const data = merged.data
-  const verified = useMemo(() => fullyVerified(data), [data])
 
   const openVault = useCallback(async () => {
     try {
@@ -86,8 +80,9 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     setDrafts([])
     setBook(null)
     setOverlay(null)
-    setCalc(emptyState)
-    setScreen('dose')
+    setWizStart(null)
+    setReviewId(null)
+    setScreen('home')
     setStatus((s) => (s === 'unlocked' ? 'locked' : s))
   }, [vault])
 
@@ -114,9 +109,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
   }, [status, lock])
 
   const go = (id: ScreenId) => {
-    const from = SCREENS.findIndex((s) => s.id === screen)
-    const to = SCREENS.findIndex((s) => s.id === id)
-    setDir(to >= from ? 1 : -1)
+    setDir(id === 'home' ? -1 : 1)
     setScreen(id)
     window.scrollTo({ top: 0, behavior: 'auto' })
   }
@@ -133,8 +126,10 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     setDrafts([])
     setBook(null)
     setOverlay(null)
-    setCalc(emptyState)
-    setScreen('dose')
+    setWizStart(null)
+    setReviewId(null)
+    setSkipDoctor(false)
+    setScreen('home')
     setStatus('loading')
     await openVault()
   }
@@ -153,29 +148,44 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
   if (!vault) return null
   if (status === 'empty') {
     if (isIOS() && !isStandalone() && !skipGate) return <InstallGate onContinueAnyway={() => setSkipGate(true)} />
-    return <Setup vault={vault} onDone={() => void onUnlocked().then(() => go('profile'))} />
+    return <Setup vault={vault} onDone={() => void onUnlocked().then(() => go('home'))} />
   }
   if (status === 'locked') return <Unlock vault={vault} onUnlocked={() => void onUnlocked()} onWiped={() => void onWiped()} />
 
-  const addToRx = async (c: ConfirmedDose, reason: string | null, separate: boolean): Promise<AddToRxResult> => {
+  const savePatient = async (p: Patient) => {
+    await vault.putPatient(p)
+    setPatients(await vault.listPatients())
+  }
+
+  /** Adds the confirmed dose to the patient's open prescription. An antibiotic that cannot share
+   *  a prescription starts a separate one automatically (said in one plain line). */
+  const addItem = async (p: Patient, s: ScreenState, days: number): Promise<AddOutcome> => {
     const today = todayISO()
-    const p = patients.find((x) => x.id === calc.inputs.patientId) ?? null
-    const match = patientMatch(calc.inputs, p, today)
-    if (!match.ok || !p) return { ok: false, message: match.ok ? 'Choose the saved patient first.' : match.message }
+    const c = view(data, s).confirmed
+    if (!c) return { ok: false, message: 'This dose cannot be used.' }
+    const match = patientMatch(s.inputs, p, today)
+    if (!match.ok) return { ok: false, message: match.message }
     const now = new Date()
     const ovs = merged.applied && overlay
       ? Object.entries(overlay.overrides).flatMap(([key, fields]) => Object.entries(fields).map(([path, o]) => ({ key, path, value: o.value, source: o.source })))
       : []
-    const made = makeItem(data, calc.inputs, c, match, reason, now, crypto.randomUUID(), ovs)
+    const made = makeItem(data, s.inputs, c, match, null, now, crypto.randomUUID(), ovs)
     if (!made.ok) return made
-    const existing = separate ? undefined : [...drafts].reverse().find((d) => d.patientId === p.id)
-    const draft: Draft = existing ?? { id: crypto.randomUUID(), patientId: p.id, items: [], createdAt: now.toISOString(), updatedAt: now.toISOString() }
-    const can = canAddToDraft(draft, made.item)
-    if (!can.ok) return can
-    const next = { ...draft, items: [...draft.items, made.item], updatedAt: now.toISOString() }
-    await vault.putDraft(next)
+    const item = { ...made.item, durationDays: days }
+    item.totalQuantity = suggestedTotal(item)
+    const mine = (await vault.listDrafts()).filter((d) => d.patientId === p.id)
+    const fits = [...mine].reverse().find((d) => canAddToDraft(d, item).ok)
+    const draft: Draft = fits ?? { id: crypto.randomUUID(), patientId: p.id, items: [], createdAt: now.toISOString(), updatedAt: now.toISOString() }
+    await vault.putDraft({ ...draft, items: [...draft.items, item], updatedAt: now.toISOString() })
     setDrafts(await vault.listDrafts())
-    return { ok: true, message: `Added to ${p.firstName}'s prescription (${next.items.length} medicine${next.items.length === 1 ? '' : 's'}).` }
+    const note = !fits && mine.length > 0 ? 'Antibiotics must be on their own prescription, so this one is on a separate prescription.' : null
+    return { ok: true, note }
+  }
+
+  const startWizard = (start: { patientId: string; at: 'weight' | 'drug' } | null) => {
+    setWizStart(start)
+    setWizKey((k) => k + 1)
+    go('wizard')
   }
 
   const finalize = async (d: Draft): Promise<Rx> => {
@@ -202,89 +212,82 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     exit: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * -28, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }),
   }
 
+  if (!doctorReady(doctor) && !skipDoctor)
+    return (
+      <div className="app">
+        <DoctorSetup doctor={doctor} onSkip={() => setSkipDoctor(true)}
+          onSave={async (d) => { await vault.putDoctor(d); setDoctor(d) }} />
+      </div>
+    )
+
+  const startPatient = wizStart ? patients.find((p) => p.id === wizStart.patientId) ?? null : null
+  const reviewPatient = reviewId ? patients.find((p) => p.id === reviewId) ?? null : null
+  const titles: Record<ScreenId, string> = { home: '', wizard: '', review: '', patients: 'Patients', issued: 'Issued prescriptions', settings: 'Settings' }
+
   return (
     <div className="app">
       <header className="topbar glass">
         <div className="topbar-row">
-          <div className="brand"><Logo /><span className="brand-name">DosageRx</span></div>
+          <button type="button" className="brand brand-btn" onClick={() => go('home')} aria-label="Home"><Logo /><span className="brand-name">DosageRx</span></button>
           <div className="spacer" />
-          <nav className="segmented nav" aria-label="Screens">
-            {SCREENS.map((s) => (
-              <motion.button key={s.id} type="button" className="seg" aria-current={screen === s.id ? 'page' : undefined} onClick={() => go(s.id)} {...PRESS}>
-                {screen === s.id && <motion.span layoutId="nav-pill" className="seg-pill" transition={SPRING} />}
-                <span className="seg-label">{s.label}</span>
-              </motion.button>
-            ))}
-          </nav>
+          {titles[screen] && <span className="topbar-title">{titles[screen]}</span>}
           <motion.button type="button" className="icon-btn" aria-label="Lock now" onClick={lock} {...PRESS}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </motion.button>
         </div>
-        {screen === 'dose' && merged.issues.length > 0 && (
-          <div className="unverified" role="alert">
-            <strong>YOUR DATA CHANGES ARE OFF</strong>
-            <span>They failed the data check; bundled values in use. See Profile.</span>
-          </div>
-        )}
-        {screen === 'dose' && !verified && (
-          <div className="unverified" data-testid="unverified-banner">
-            <strong>NOT VERIFIED BY A PHYSICIAN</strong>
-            <span>Dose data is draft. Not for patient care.</span>
-          </div>
-        )}
       </header>
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
-        <motion.div key={screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
-          {screen === 'dose' && (
-            <Calculator data={data} s={calc} setS={setCalc} patients={patients} onAddToRx={addToRx} onOpenRx={() => go('rx')}
-              onSaveWeight={async (id, kg) => {
-                const p = patients.find((x) => x.id === id)
-                if (!p) return
-                const today = todayISO()
-                const weights = [...p.weights.filter((w) => w.date !== today), { date: today, kg }]
-                const next = { ...p, weights, updatedAt: new Date().toISOString() }
-                await vault.putPatient(next)
-                setPatients((ps) => ps.map((x) => (x.id === id ? next : x)))
-              }} />
+        <motion.div key={screen === 'wizard' ? `wizard-${wizKey}` : screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
+          {screen === 'home' && (
+            <Home doctor={doctor} drafts={drafts} patients={patients} onNew={() => startWizard(null)}
+              onContinue={(id) => { setReviewId(id); go('review') }} onOpen={(w) => go(w)} />
           )}
-          {screen === 'rx' && (
-            <RxScreen data={data} drafts={drafts} book={book} doctor={doctor} patients={patients} onGoProfile={() => go('profile')}
-              onSaveDraft={async (d) => {
-                // Show the edit at once (typing), then store it.
-                setDrafts((ds) => (d.items.length === 0 ? ds.filter((x) => x.id !== d.id) : ds.map((x) => (x.id === d.id ? d : x))))
-                if (d.items.length === 0) await vault.deleteDraft(d.id)
-                else await vault.putDraft(d)
+          {screen === 'wizard' && (
+            <Wizard key={wizKey} data={data} patients={patients} startPatient={startPatient} startAt={wizStart?.at ?? 'weight'}
+              onSavePatient={savePatient} onAdd={addItem} onExit={() => go('home')}
+              onReview={(id) => { setReviewId(id); go('review') }} />
+          )}
+          {screen === 'review' && (
+            <Review data={data} patient={reviewPatient} drafts={drafts.filter((d) => d.patientId === reviewId)} doctor={doctor} book={book}
+              onHome={() => go('home')} onOpenSettings={() => go('settings')}
+              onAddMore={() => reviewId && startWizard({ patientId: reviewId, at: 'drug' })}
+              onRemoveItem={async (d, itemId) => {
+                const items = d.items.filter((i) => i.id !== itemId)
+                if (items.length === 0) await vault.deleteDraft(d.id)
+                else await vault.putDraft({ ...d, items, updatedAt: new Date().toISOString() })
+                setDrafts(await vault.listDrafts())
               }}
-              onDeleteDraft={async (id) => { await vault.deleteDraft(id); setDrafts(await vault.listDrafts()) }}
               onFinalize={finalize}
               onVoid={async (rxId, reason) => {
-                try {
-                  await vault.voidRx({ rxId, reason, at: new Date().toISOString() })
-                } finally {
-                  setBook(await vault.loadRxBook())
-                }
+                try { await vault.voidRx({ rxId, reason, at: new Date().toISOString() }) } finally { setBook(await vault.loadRxBook()) }
+              }} />
+          )}
+          {screen === 'issued' && (
+            <RxScreen data={data} drafts={[]} book={book} doctor={doctor} patients={patients} onGoProfile={() => go('settings')}
+              onSaveDraft={async () => {}} onDeleteDraft={async () => {}} onFinalize={finalize}
+              onVoid={async (rxId, reason) => {
+                try { await vault.voidRx({ rxId, reason, at: new Date().toISOString() }) } finally { setBook(await vault.loadRxBook()) }
               }} />
           )}
           {screen === 'patients' && (
             <PatientsScreen patients={patients} rxs={book?.rxs ?? []} voided={new Set((book?.voids ?? []).map((v) => v.rxId))}
               doctor={doctor} data={data}
-              onSave={async (p) => { await vault.putPatient(p); setPatients(await vault.listPatients()) }}
+              onSave={savePatient}
               onDelete={async (id) => {
                 await vault.deletePatient(id)
                 for (const d of drafts) if (d.patientId === id) await vault.deleteDraft(d.id)
                 setDrafts(await vault.listDrafts())
                 setPatients(await vault.listPatients())
-                setCalc((c) => (c.inputs.patientId === id ? emptyState : c))
               }}
-              onUse={(p) => { setCalc((c) => withPatient(data, c, p, todayISO())); go('dose') }} />
+              onUse={(p) => startWizard({ patientId: p.id, at: 'weight' })} />
           )}
-          {screen === 'profile' && (
+          {screen === 'settings' && (
             <ProfileScreen vault={vault} doctor={doctor} onDoctorSaved={setDoctor}
-              onDataReplaced={async () => { await loadRecords(vault); setCalc(emptyState) }}
+              onDataReplaced={async () => { await loadRecords(vault) }}
               onWiped={() => void onWiped()} />
           )}
-          {screen === 'profile' && (
+          {screen === 'settings' && (
             <div className="stack" style={{ paddingTop: 0 }}>
               <RefDataCard vault={vault} base={base} merged={data} overlay={overlay} issues={merged.issues} doctorName={doctor?.fullName ?? ''}
                 onChange={async (o) => {

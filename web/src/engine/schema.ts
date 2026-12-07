@@ -200,6 +200,11 @@ export const DoseRuleSchema = z.object({
   maxWeightKg: optNum,
   ageWarnings: z.array(AgeWarningSchema),
   durationDays: ValueRangeSchema.nullish(),
+  /** Starting mg/kg (or mg/m²) value used when the dose has a range. Must lie inside the range.
+   *  Placeholder picks until the teacher's / Doc Yee's values replace them. */
+  defaultValue: optNum,
+  /** Starting number of days when duration_days is a range. Must lie inside it. */
+  defaultDurationDays: optInt,
   reference: ReferenceSchema,
   notes: z.array(z.string()),
   todos: z.array(z.string()),

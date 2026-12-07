@@ -104,15 +104,16 @@ describe('items', () => {
     expect(RxItemSchema.parse(it)).toBeTruthy()
   })
 
-  it('an edited dose needs a written reason, kept with the item', () => {
+  it('an edited dose no longer needs a written reason; one given is kept with the item', () => {
     let s = dosed('paracetamol', 'paracetamol-syrup-120-per-5', '15')
     s = confirmDose(f, setFinalQuantity(f, s, '10'))
     const c = view(f, s).confirmed!
     expect(needsOverrideReason(c)).toBe(true)
     const m = patientMatch(s.inputs, ana, TODAY)
     if (!m.ok) throw new Error()
-    expect(makeItem(f, s.inputs, c, m, null, NOW, 'x')).toMatchObject({ ok: false })
-    expect(makeItem(f, s.inputs, c, m, '  ', NOW, 'x')).toMatchObject({ ok: false })
+    const none = makeItem(f, s.inputs, c, m, null, NOW, 'x')
+    expect(none.ok && none.item.calc.overrideReason).toBe(null)
+    expect(none.ok && none.item.calc.editedByDoctor).toBe(true)
     const r = makeItem(f, s.inputs, c, m, 'Rounded up to a full cup', NOW, 'x')
     expect(r.ok && r.item.calc.overrideReason).toBe('Rounded up to a full cup')
     expect(r.ok && r.item.doseAmount).toBe(10)
@@ -254,6 +255,16 @@ describe('vault prescriptions', () => {
     expect(book.rxs.map((r) => r.id)).toEqual(['r1'])
     expect(book.check).toMatchObject({ ok: true, length: 1 })
     expect(await v.listDrafts()).toEqual([])
+  })
+
+  it('a prescription saved before a field existed still checks out (reading must not change what was hashed)', async () => {
+    const { v } = await setup()
+    const old = rxOf('r1', 1)
+    const legacy = { ...old, items: old.items.map(({ overrides: _drop, ...rest }) => rest) }
+    expect(hashOf(RxSchema.parse(legacy))).toBe(hashOf(legacy))
+    await v.finalizeRx(legacy as typeof old, null, NOW.toISOString())
+    expect((await v.loadRxBook()).check).toMatchObject({ ok: true, length: 1 })
+    await expect(v.finalizeRx(rxOf('r2', 2), null, NOW.toISOString())).resolves.toMatchObject({ seq: 2 })
   })
 
   it('void adds an entry, needs the prescription, and happens only once', async () => {

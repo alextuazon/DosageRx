@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../../../data/drugs.json'
 import { loadDrugData } from '../engine'
 import {
+  autoConfirm,
   chooseDrug,
   chooseRule,
   confirmDose,
@@ -84,12 +85,24 @@ describe('choices', () => {
     expect(s.inputs.ruleId).toBeNull()
     expect(s.inputs.productId).toBeNull()
   })
-  it('a rule with one frequency selects it; changing rule clears the chosen value', () => {
+  it('choosing a rule sets its starting value and first frequency; a single-value rule has none', () => {
     let s = chooseDrug(f, emptyState, 'amoxicillin')
-    s = setInput(s, 'chosenValueText', '20')
+    s = setInput(s, 'chosenValueText', '25')
     s = chooseRule(f, s, 'amoxicillin-usual')
-    expect(s.inputs.chosenValueText).toBe('')
+    expect(s.inputs.chosenValueText).toBe('20')
     expect(s.inputs.frequency?.label).toBe('every 8 hours')
+    s = chooseRule(f, chooseDrug(f, emptyState, 'paracetamol'), 'paracetamol-fever-pain')
+    expect(s.inputs.chosenValueText).toBe('15')
+    expect(s.inputs.frequency).toEqual(view(f, s).rule!.frequencyOptions[0])
+    s = chooseRule(f, chooseDrug(f, emptyState, 'ibuprofen'), view(f, chooseDrug(f, emptyState, 'ibuprofen')).rules[0].id)
+    expect(s.inputs.chosenValueText).toBe('')
+  })
+
+  it('autoConfirm confirms the calculated dose without warning taps, recording the warnings', () => {
+    const s = autoConfirm(f, paracetamol12kg())
+    const c = view(f, s).confirmed
+    expect(c).toBeTruthy()
+    expect(c!.acknowledgedWarnings.size).toBeGreaterThan(0)
   })
 })
 
@@ -174,16 +187,17 @@ describe('switching to a saved patient', () => {
     const b = withPatient(f, s, B, '2026-12-07')
     expect(b.inputs).toMatchObject({
       patientId: 'b', weightText: '20.5', yearsText: '6', monthsText: '11',
-      chosenValueText: '', kidneyProblem: false, heightText: '', manualMgText: '',
+      kidneyProblem: false, heightText: '', manualMgText: '',
     })
+    // The rule's starting values come back instead of the previous child's pick.
+    const rule = view(f, b).rule!
+    expect(b.inputs.chosenValueText).toBe(rule.defaultValue != null ? String(rule.defaultValue) : '')
     expect(b.confirm).toEqual(emptyState.confirm)
     // Drug, indication and product are not about the child, so they stay.
     expect(b.inputs.drugId).toBe(s.inputs.drugId)
     expect(b.inputs.ruleId).toBe(s.inputs.ruleId)
     expect(b.inputs.productId).toBe(s.inputs.productId)
-    // Frequency is only kept when the rule has a single option.
-    const opts = view(f, b).rule!.frequencyOptions
-    expect(b.inputs.frequency).toEqual(opts.length === 1 ? opts[0] : null)
+    expect(b.inputs.frequency).toEqual(rule.frequencyOptions[0])
     expect(view(f, b).confirmed).toBeFalsy()
   })
 

@@ -1,76 +1,55 @@
 // The safety guards that the M5–M7 report listed as not yet checked in a browser.
+// (Wizard redesign, 2026-12-08: one question per screen; no override reason; antibiotics split automatically.)
 import { expect, test, type Page } from '@playwright/test'
 import {
-  addPatient, AMOXICILLIN, calculate, closeSheet, confirmDose, createVault, fillProfile, finalizeFirstDraft, noShareSheet,
-  openPatientInCalculator, PARACETAMOL, PASS, tab, unlock,
+  addPreset, AMOXICILLIN, completeDoctorSetup, createVault, finalizeFirst, finishToReview, goTo, home, newPatientViaWizard,
+  noShareSheet, PARACETAMOL, PASS, savedPatientViaWizard, unlock,
 } from './helpers'
 import { loadPdf, textYs } from './pdf'
 
+/** Vault + doctor + new patient Ana (16.2 kg), ready on the medicine screen. */
 async function setup(page: Page) {
   await noShareSheet(page)
   await createVault(page)
-  await fillProfile(page)
-  await addPatient(page)
-  await openPatientInCalculator(page)
+  await completeDoctorSetup(page)
+  await newPatientViaWizard(page)
 }
 
 test('an antibiotic cannot share a prescription: it goes on a separate one', async ({ page }) => {
   await setup(page)
-  await calculate(page, PARACETAMOL)
-  await confirmDose(page)
-  await page.getByTestId('add-to-rx').click()
-  await expect(page.getByText("Added to Ana's prescription")).toBeVisible()
-
-  await calculate(page, AMOXICILLIN)
-  await confirmDose(page)
-  await page.getByTestId('add-to-rx').click()
-  await expect(page.getByRole('alert')).toContainText(/only drug|own prescription|separate/i)
-  await page.getByRole('button', { name: 'Start a separate prescription' }).click()
-  await expect(page.getByRole('status').filter({ hasText: /Added|separate/ })).toBeVisible()
-
-  await tab(page, 'Rx')
+  await addPreset(page, PARACETAMOL)
+  await page.getByRole('button', { name: 'Add another medicine' }).click()
+  await addPreset(page, AMOXICILLIN)
+  await expect(page.getByText('Antibiotics must be on their own prescription, so this one is on a separate prescription.')).toBeVisible()
+  await finishToReview(page)
   await expect(page.getByRole('button', { name: 'Finalize prescription' })).toHaveCount(2)
   await expect(page.getByRole('main')).toContainText('Amoxicillin')
   await expect(page.getByRole('main')).toContainText('Paracetamol')
+  await expect(page.getByRole('main')).toContainText('antibiotic, on its own')
 })
 
-test('an edited dose needs a written reason, which is not printed', async ({ page }) => {
+test("the weight screen saves today's weight, so a retyped weight is the recorded weight", async ({ page }) => {
+  // The old "retyped weight blocks adding until saved" guard cannot be reached through the UI any more:
+  // the wizard's weight screen saves a changed weight for today before the medicine screens.
+  // This checks that replacement behaviour: retype 17 kg for a saved patient, and it is recorded and used.
   await setup(page)
-  await calculate(page, PARACETAMOL)
-  await page.getByLabel('Final amount per dose in mL').fill('9')
-  await confirmDose(page)
-  const add = page.getByTestId('add-to-rx')
-  await expect(add).toBeDisabled()
-  await page.getByLabel('Reason for this dose').fill('ab')
-  await expect(add).toBeDisabled()
-  await page.getByLabel('Reason for this dose').fill('Matches the 9 mL syringe mark the mother uses')
-  await expect(add).toBeEnabled()
-  await add.click()
-  await expect(page.getByText("Added to Ana's prescription")).toBeVisible()
-
-  await finalizeFirstDraft(page, '3', '108')
-  const doc = page.getByRole('dialog', { name: 'Rx 2026-000001' }).getByRole('article')
-  await expect(doc).toContainText('Give 9 mL')
-  await expect(doc).not.toContainText('syringe mark the mother uses')
-})
-
-test('a weight retyped after choosing the patient blocks adding until it is saved', async ({ page }) => {
-  await setup(page)
-  await page.getByLabel('Weight in kg').fill('17')
-  await calculate(page, PARACETAMOL)
-  await confirmDose(page)
-  await expect(page.getByTestId('add-to-rx')).toHaveCount(0)
-  await page.getByRole('button', { name: "Save 17 kg as Ana's weight today" }).click()
-  await expect(page.getByTestId('add-to-rx')).toBeVisible()
+  await home(page)
+  await savedPatientViaWizard(page, 'Santos', '17')
+  await addPreset(page, PARACETAMOL)
+  await expect(page.getByRole('heading', { name: /Paracetamol added/ })).toBeVisible()
+  await finishToReview(page)
+  await finalizeFirst(page, '2026-000001')
+  await expect(page.getByRole('region', { name: 'Rx 2026-000001' }).getByRole('article')).toContainText('17 kg')
+  await goTo(page, 'Patients')
+  await page.getByRole('button', { name: /Santos, Ana/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Patient' })).toContainText('17')
 })
 
 test('a tampered log is reported and new prescriptions are refused', async ({ page }) => {
   await setup(page)
-  await calculate(page, PARACETAMOL)
-  await confirmDose(page)
-  await page.getByTestId('add-to-rx').click()
-  await finalizeFirstDraft(page, '3', '120')
-  await closeSheet(page)
+  await addPreset(page, PARACETAMOL)
+  await finishToReview(page)
+  await finalizeFirst(page, '2026-000001')
 
   // Someone removes the log entry directly from the phone's storage.
   await page.evaluate(async () => {
@@ -89,34 +68,26 @@ test('a tampered log is reported and new prescriptions are refused', async ({ pa
   await expect(page.getByRole('alert')).toBeVisible()
   await unlock(page, PASS)
 
-  await tab(page, 'Rx')
+  await goTo(page, 'Issued prescriptions')
   await expect(page.getByRole('alert')).toContainText('The prescription log is broken')
 
   // Finalizing another one is refused while the log is broken.
-  await openPatientInCalculator(page)
-  await calculate(page, PARACETAMOL)
-  await confirmDose(page)
-  await page.getByTestId('add-to-rx').click()
-  await tab(page, 'Rx')
-  await page.getByLabel('Days').first().fill('3')
-  await page.getByLabel(/Total to dispense/).first().fill('120')
-  const ack = page.getByRole('checkbox', { name: /I have read these/ }).first()
-  if (await ack.isVisible()) await ack.check()
+  await home(page)
+  await savedPatientViaWizard(page, 'Santos')
+  await addPreset(page, PARACETAMOL)
+  await finishToReview(page)
   await page.getByRole('button', { name: 'Finalize prescription' }).first().click()
-  await page.getByRole('button', { name: 'Finalize', exact: true }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Nothing was saved' })).toBeVisible()
   await expect(page.getByText(/2026-000002/)).toHaveCount(0)
 })
 
 test('a patient record exports as a PDF with no name in the file name', async ({ page }, info) => {
   await setup(page)
-  await calculate(page, PARACETAMOL)
-  await confirmDose(page)
-  await page.getByTestId('add-to-rx').click()
-  await finalizeFirstDraft(page, '3', '120')
-  await closeSheet(page)
+  await addPreset(page, PARACETAMOL)
+  await finishToReview(page)
+  await finalizeFirst(page, '2026-000001')
 
-  await tab(page, 'Patients')
+  await goTo(page, 'Patients')
   await page.getByRole('button', { name: /Santos, Ana/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Patient' })
   await expect(sheet).toContainText('2026-000001')

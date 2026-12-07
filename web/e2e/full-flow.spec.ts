@@ -3,31 +3,42 @@
 // backup → erase everything → new passcode → restore → the same log, intact.
 import { expect, test } from '@playwright/test'
 import {
-  addPatient, calculate, closeSheet, confirmDose, createVault, fillProfile, finalizeFirstDraft, noShareSheet,
-  openPatientInCalculator, PARACETAMOL, PASS, skipFaceIdOffer, tab,
+  addPreset, AMOXICILLIN, closeSheet, completeDoctorSetup, createVault, finalizeFirst, finishToReview, goTo, newPatientViaWizard, noShareSheet,
+  PARACETAMOL, PASS, skipFaceIdOffer,
 } from './helpers'
 import { loadPdf, textYs } from './pdf'
 
 test('prescription from first launch to restore after erase', async ({ page }, info) => {
   await noShareSheet(page)
   await createVault(page)
-  await fillProfile(page)
-  await addPatient(page)
+  await completeDoctorSetup(page)
 
-  // Dose → prescription
-  await openPatientInCalculator(page)
-  await calculate(page, PARACETAMOL)
-  await expect(page.getByRole('region', { name: 'Dose' })).toContainText('240 mg paracetamol per dose')
-  await confirmDose(page)
-  await page.getByTestId('add-to-rx').click()
-  await expect(page.getByRole('status').filter({ hasText: "Added to Ana's prescription" })).toBeVisible()
+  // Patient → paracetamol → review → finalize
+  await newPatientViaWizard(page)
+  await addPreset(page, PARACETAMOL)
+  await expect(page.getByRole('heading', { name: /Paracetamol added/ })).toBeVisible()
 
-  // Finalize
-  await finalizeFirstDraft(page, '3', '120')
+  // An antibiotic goes on its own prescription automatically
+  await page.getByRole('button', { name: 'Add another medicine' }).click()
+  await addPreset(page, AMOXICILLIN)
+  await expect(page.getByText('Antibiotics must be on their own prescription, so this one is on a separate prescription.')).toBeVisible()
+  await finishToReview(page)
+  await expect(page.getByRole('button', { name: 'Finalize prescription' })).toHaveCount(2)
+
+  // Finalize the paracetamol one (first draft)
+  await finalizeFirst(page, '2026-000001')
+  const issued1 = page.getByRole('region', { name: 'Rx 2026-000001' })
+  await expect(issued1.getByRole('article')).toContainText('Give 10 mL (240 mg) by mouth every 6 hours (max 4 doses in 24 h) for 3 days.')
+  await expect(issued1.getByRole('article')).toContainText('Dispense: 120 mL')
+
+  // Finalize the amoxicillin one
+  await finalizeFirst(page, '2026-000002')
+  await expect(page.getByRole('region', { name: 'Rx 2026-000002' }).getByRole('article')).toContainText('Give 6.5 mL (325 mg)')
+  await expect(page.getByRole('region', { name: 'Rx 2026-000002' }).getByRole('article')).toContainText('Dispense: 137 mL')
+  await goTo(page, 'Issued prescriptions')
+  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
+  await page.getByRole('button', { name: /2026-000001/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Rx 2026-000001' })
-  await expect(sheet.getByRole('article')).toContainText('Give 10 mL (240 mg) by mouth every 6 hours (max 4 doses in 24 h) for 3 days.')
-  await expect(sheet.getByRole('article')).toContainText('Dispense: 120 mL')
-  await expect(page.getByText(/Log intact · 1 entry/)).toBeVisible()
 
   // Share PDF (download path in a desktop browser)
   const [dl] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'Share PDF' }).click()])
@@ -48,12 +59,12 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await sheet.getByLabel('Reason for voiding').fill('Wrong strength chosen')
   await sheet.getByLabel('Type VOID to confirm').fill('VOID')
   await sheet.getByRole('button', { name: 'Void prescription' }).click()
-  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
+  await expect(page.getByText(/Log intact · 3 entries/)).toBeVisible()
   await closeSheet(page)
   await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toContainText(/void/i)
 
   // Backup (download)
-  await tab(page, 'Profile')
+  await goTo(page, 'Settings')
   await page.getByRole('button', { name: 'Make backup' }).click()
   const bsheet = page.getByRole('dialog', { name: 'Make backup' })
   await bsheet.getByLabel('Current passcode').fill(PASS)
@@ -63,7 +74,7 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await bdl.saveAs(backupPath)
   const { readFile } = await import('node:fs/promises')
   const backupText = await readFile(backupPath, 'utf8')
-  expect(backupText).not.toMatch(/Santos|Calamba|Paracetamol|Test Doctor/) // encrypted, no readable patient data
+  expect(backupText).not.toMatch(/Santos|Calamba|Paracetamol|Amoxicillin|Test Doctor/) // encrypted, no readable patient data
 
   // Erase everything: nothing left in the browser's storage. (The welcome screen opens a new,
   // empty database straight away, so check it holds nothing rather than that it is absent.)
@@ -94,7 +105,9 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await page.getByLabel('Repeat passcode').fill('second-phone-55')
   await page.getByRole('button', { name: 'Create passcode' }).click()
   await skipFaceIdOffer(page)
-  await tab(page, 'Profile')
+  // A fresh vault asks for doctor details first; skip (the backup brings them back).
+  await page.getByRole('button', { name: 'Do this later' }).click()
+  await goTo(page, 'Settings')
   await page.locator('input[type="file"]').setInputFiles(backupPath)
   const rsheet = page.getByRole('dialog', { name: 'Restore backup' })
   await rsheet.getByLabel('Current passcode').fill('wrong-passcode')
@@ -102,21 +115,21 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await expect(rsheet.getByText('Wrong passcode for this backup.')).toBeVisible()
   await rsheet.getByLabel('Current passcode').fill(PASS)
   await rsheet.getByRole('button', { name: 'Replace with backup' }).click()
-  await expect(page.getByText('Restored 1 patient and 1 prescription.')).toBeVisible()
+  await expect(page.getByText('Restored 1 patient and 2 prescriptions.')).toBeVisible()
   await expect(page.getByLabel('Full name')).toHaveValue('Test Doctor Yee')
 
-  await tab(page, 'Rx')
-  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
+  await goTo(page, 'Issued prescriptions')
+  await expect(page.getByText(/Log intact · 3 entries/)).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toContainText(/void/i)
 
   // After a restore the phone opens with ITS OWN passcode (the backup's passcode was only for reading the file).
   await page.reload()
   await page.getByLabel('Passcode', { exact: true }).fill('second-phone-55')
   await page.getByLabel('Passcode', { exact: true }).press('Enter')
-  await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible()
-  await tab(page, 'Rx')
-  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New prescription' })).toBeVisible()
+  await goTo(page, 'Issued prescriptions')
+  await expect(page.getByText(/Log intact · 3 entries/)).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toBeVisible()
-  await tab(page, 'Patients')
+  await goTo(page, 'Patients')
   await expect(page.getByRole('button', { name: /Santos, Ana/ })).toBeVisible()
 })

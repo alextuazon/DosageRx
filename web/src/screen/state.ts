@@ -256,10 +256,27 @@ export function chooseRule(f: DrugDataFile, s: ScreenState, ruleId: string | nul
   if (!force && ruleId === s.inputs.ruleId) return s
   const rule = ruleId ? Lookup.rule(f, ruleId) : null
   const opts = rule?.frequencyOptions ?? []
+  // Starting values from the data (redesign, 2026-12-08): the rule's default mg/kg and its first
+  // frequency. The doctor can still change them on the dose screen.
   return {
     ...s,
-    inputs: { ...s.inputs, ruleId, chosenValueText: '', frequency: opts.length === 1 ? opts[0] : null },
+    inputs: {
+      ...s.inputs,
+      ruleId,
+      chosenValueText: rule?.defaultValue != null && valueRange(rule) ? fmt(rule.defaultValue) : '',
+      frequency: opts.length ? opts[0] : null,
+    },
   }
+}
+
+/** Confirms the calculated dose in one step: the step-by-step screens show no warning taps, so
+ *  every warning is recorded as seen (it stays in the prescription record). */
+export function autoConfirm(f: DrugDataFile, s: ScreenState): ScreenState {
+  const v = view(f, s)
+  if (!v.result) return s
+  const key = v.key
+  const codes = v.result.warnings.map((w) => w.code)
+  return confirmDose(f, { ...s, confirm: { ...s.confirm, acknowledged: { key, codes } } })
 }
 
 export function toggleAck(f: DrugDataFile, s: ScreenState, code: IssueCode): ScreenState {
@@ -300,8 +317,8 @@ export const reset = (): ScreenState => emptyState
 /**
  * Starts a dose for a saved patient: their latest weight and their age from the birth date.
  * Everything that belongs to the previous child is cleared (height, kidney flag, chosen
- * mg/kg, manual dose, frequency, acknowledgements, confirmation): the doctor picks fresh.
- * Only the drug, indication and product stay, as those are not about the child.
+ * mg/kg, manual dose, frequency, acknowledgements, confirmation); the rule's starting values
+ * are set again. Only the drug, indication and product stay, as those are not about the child.
  */
 export function withPatient(f: DrugDataFile, s: ScreenState, p: PatientRecord, today: string): ScreenState {
   const a = ageFromBirthDate(p.birthDate, today)

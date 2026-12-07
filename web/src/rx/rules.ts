@@ -78,7 +78,7 @@ export function makeItem(
   const rx = electronicRxCheck(drug)
   if (rx.kind === 'blocked') return { ok: false, message: rx.message }
   const reason = overrideReason?.trim() ?? ''
-  if (needsOverrideReason(c) && reason.length < 3) return { ok: false, message: 'Write a short reason for this dose first.' }
+  // A written reason is no longer required (redesign, 2026-12-08); one is still stored if given.
   const profile = Lookup.roundingProfile(f, product.roundingProfileId)
   const unverified =
     !isVerified.drug(drug) || !isVerified.rule(rule) || !isVerified.product(product) || !profile || !isVerified.profile(profile) || !isVerified.config(f.weightCheck)
@@ -116,7 +116,7 @@ export function makeItem(
       exceedsRuleMaximum: c.finalExceedsRuleMaximum,
       acknowledgedWarnings: [...c.acknowledgedWarnings].sort(),
       formula: [...r.formula],
-      overrideReason: needsOverrideReason(c) ? reason : null,
+      overrideReason: needsOverrideReason(c) && reason ? reason : null,
     },
     unverified,
     overrides: overrides.filter((o) => [`drug:${drug.id}`, `rule:${rule.id}`, `product:${product.id}`, `profile:${product.roundingProfileId}`, 'config:weight_check'].includes(o.key)),

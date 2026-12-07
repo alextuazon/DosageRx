@@ -50,7 +50,7 @@ export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, on
 
   return (
     <main className="stack">
-      <section className="card">
+      {drafts.length > 0 && <section className="card">
         <h2 className="card-title">Prescriptions in progress</h2>
         {drafts.length === 0 && <p className="hint">Confirm a dose for a saved patient, then tap “Add to prescription”.</p>}
         <AnimatePresence initial={false}>
@@ -62,7 +62,7 @@ export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, on
             </motion.div>
           ))}
         </AnimatePresence>
-      </section>
+      </section>}
 
       <section className="card">
         <h2 className="card-title">Issued</h2>
@@ -80,7 +80,7 @@ export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, on
                   <span className="rx-row-name">{patientName(r.patient)}</span>
                   <span className="sub">{r.issuedOn} · {r.items.map((i) => i.genericName).join(', ')}</span>
                 </span>
-                {voids.has(r.id) ? <span className="badge void">VOID</span> : r.usedUnverifiedData ? <span className="badge draft">Unverified data</span> : null}
+                {voids.has(r.id) ? <span className="badge void">VOID</span> : r.usedUnverifiedData ? <span className="badge draft">Draft</span> : null}
                 <span className="sub mono">{r.serial}</span>
               </motion.button>
             </li>
@@ -171,7 +171,7 @@ function DraftCard({ data, draft, doctor, patient, onSave, onDelete, onFinalize,
           </div>
           <p className="sig">{directions(it, data)}</p>
           {it.calc.overrideReason && <p className="fine">Your reason (kept in the log, not printed): {it.calc.overrideReason}</p>}
-          {it.overrides.length > 0 && <p className="fine">Uses your overridden values: {it.overrides.map((o) => `${o.path} = ${o.value} (${o.source})`).join('; ')}</p>}
+          {(it.overrides?.length ?? 0) > 0 && <p className="fine">Uses your overridden values: {(it.overrides ?? []).map((o) => `${o.path} = ${o.value} (${o.source})`).join('; ')}</p>}
           <div className="draft-fields">
             <label className="mini">
               <span>Days</span>
@@ -229,7 +229,7 @@ function DraftCard({ data, draft, doctor, patient, onSave, onDelete, onFinalize,
   )
 }
 
-function IssuedView({ rx, data, voided, logHash, onVoid }: {
+export function IssuedView({ rx, data, voided, logHash, onVoid }: {
   rx: Rx; data: DrugDataFile; voided: Void | null; logHash: string | null; onVoid: (reason: string) => Promise<void>
 }) {
   const qr = useMemo(() => qrDataUrl(qrMatrix(qrText(rx, logHash))), [rx, logHash])
@@ -259,7 +259,7 @@ function IssuedView({ rx, data, voided, logHash, onVoid }: {
         <motion.button type="button" className="secondary-btn" onClick={() => window.print()} {...PRESS}>Print</motion.button>
       </div>
       {shareMsg && <p className="fine">{shareMsg}</p>}
-      {rx.usedUnverifiedData && !voided && <p className="fine">Marked DRAFT because the reference values are not yet verified (Profile → Reference data).</p>}
+      {rx.usedUnverifiedData && !voided && <p className="fine">Marked DRAFT until the dose values are checked (Settings → Reference data).</p>}
       {!voided && (
         <div style={{ marginTop: 14 }}>
           <button type="button" className="text-btn danger-text" onClick={() => setVoiding(!voiding)}>Void this prescription…</button>

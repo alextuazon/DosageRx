@@ -17,7 +17,7 @@ npm run preview    # serve dist/ to check install and offline
 
 - `src/engine/`: dose engine, a port of the Swift `Packages/DoseEngine` (tests ported 1:1).
 - `src/screen/state.ts`: screen state as pure functions; confirmation is tied to the outcome it was made for.
-- `src/ui/`: the calculator screen and animated visuals (`motion/react`).
+- `src/ui/`: screens. `Wizard.tsx` holds the one-question-per-screen flow (doctor setup, Home, patient and medicine questions, prescription review); animated with `motion/react`.
 - Drug data: `../data/drugs.json`. If it fails to load or validate, the calculator does not run.
 
 ## Patient data (M4)
@@ -62,9 +62,21 @@ data and the Face ID passkey behind on the old one.
 ## End-to-end tests, export and erase (M8)
 
 - `npm run e2e` builds the app, serves it on port 5299 and runs Playwright in WebKit (closest to iPhone Safari) and the installed Google Chrome. Each test starts with empty storage; the dev server's data is never touched. First time: `npx playwright install webkit`.
-- `e2e/full-flow.spec.ts`: first launch → profile and signature → patient → dose → add to Rx → finalize → PDF download (A5, title, nothing drawn off the page) → void → encrypted backup → erase (no data left in browser storage) → new passcode → restore with the backup's passcode → same log, intact.
-- `e2e/guards.spec.ts`: an antibiotic goes on a separate prescription; an edited dose needs a reason that is not printed; a retyped weight blocks adding until saved; a tampered log shows the broken-log banner and finalize is refused; patient record PDF.
+- `e2e/full-flow.spec.ts`: first launch → doctor setup and signature → new patient through the wizard → paracetamol, then amoxicillin (own prescription) → finalize both → PDF download (A5, title, nothing drawn off the page) → void → encrypted backup → erase (no data left in browser storage) → new passcode → restore with the backup's passcode → same log, intact.
+- `e2e/guards.spec.ts`: an antibiotic goes on a separate prescription; a retyped weight is saved for today and printed on the prescription; a tampered log shows the broken-log banner and finalize is refused; patient record PDF.
 - Patient sheet → "Export record (PDF)": the child's details, consent, weight history and prescriptions, for the parent or guardian (RA 10173 right of access). File name `Patient-record-<date>.pdf`, no name in the file name or properties.
 - Deleting a patient keeps their issued prescriptions (medical record); the profile, weights and drafts go.
 - Erase removes the whole database. The Face ID passkey stays in iCloud Keychain (Passwords app); a web page cannot delete it.
 - Not covered by these tests: the iOS share sheet, printing, Face ID, and how long iOS keeps the storage.
+
+## Simpler flow (redesign, 2026-12-08)
+
+- One question per screen, few buttons. Home has one big "New prescription" button, the unfinished drafts, and links to Patients, Issued prescriptions and Settings.
+- First launch: passcode, then the doctor's name, licence numbers, clinic and signature, one screen each ("Do this later" is allowed; finalizing asks for them).
+- New prescription: pick a saved patient or add one (name, birth date, sex, address, consent), then today's weight, then the medicine: search, reason (if more than one), bottle or tablet (skipped if only one), dose, days. Then "Add another medicine" or "Done: see the prescription".
+- The dose screen shows only "Give X mL every N hours" with the mg and weight under it. "Change dose" opens the mg/kg value. Source references and warning lists are gone from this flow. If the engine limits a dose to the maximum, one plain line says so.
+- Ranged doses start at a placeholder value picked inside the source range (`default_value`, `default_duration_days` in `drugs.json`, each with a TODO). These will be replaced with the teacher's / Doc Yee's values. The data check fails if a default is outside its range or a ranged dose has none.
+- No reason is needed when the doctor changes a dose. Antibiotics still go on their own prescription automatically.
+- The PDF stays marked DRAFT until the reference values are verified (Settings → Reference data).
+- A medicine that is half-way through its questions is not saved. Each medicine is saved as a draft when it is added.
+- Prescription records are hashed as stored. Reading a record must not add or drop fields (no zod `.default()` in `RxSchema`), or older prescriptions would look changed.

@@ -197,7 +197,7 @@ function PatientForm({ initial, onSave, onDelete, onUse }: {
     <form className="sheet-body" onSubmit={(e) => { e.preventDefault(); if (ready) void save() }}>
       {onUse && (
         <motion.button type="button" className="secondary-btn" style={{ marginTop: 0, marginBottom: 12 }} onClick={onUse} {...PRESS}>
-          Use in dose calculator
+          New prescription for this patient
         </motion.button>
       )}
       <div className="fields">
