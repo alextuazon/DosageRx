@@ -26,8 +26,9 @@ final class CalculatorModel {
     var manualMgText = ""
 
     // Confirmation
-    var acknowledged: Set<DoseIssue.Code> = []
-    var finalQuantityText = ""
+    // Changing either one invalidates a confirmation already made.
+    var acknowledged: Set<DoseIssue.Code> = [] { didSet { confirmed = nil; confirmError = nil } }
+    var finalQuantityText = "" { didSet { if finalQuantityText != oldValue { confirmed = nil; confirmError = nil } } }
     var confirmed: ConfirmedDose?
     var confirmError: String?
 
@@ -41,11 +42,25 @@ final class CalculatorModel {
         return v
     }
 
+    /// Whole number; empty text counts as 0. Unreadable text (e.g. "2a" pasted or typed on a
+    /// hardware keyboard) gives nil so it is never silently read as 0.
+    static func wholeNumber(_ text: String) -> Int?? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if t.isEmpty { return .some(nil) }
+        guard let v = Int(t) else { return nil }
+        return .some(v)
+    }
+
     var patient: Patient? {
         guard let w = Self.number(weightText), w > 0 else { return nil }
-        let y = Int(yearsText) ?? 0, m = Int(monthsText) ?? 0
-        guard !(yearsText.isEmpty && monthsText.isEmpty), y >= 0, m >= 0, m < 12 else { return nil }
-        return Patient(weightKg: w, years: y, months: m, heightCm: Self.number(heightText), kidneyProblem: kidneyProblem)
+        guard let yOpt = Self.wholeNumber(yearsText), let mOpt = Self.wholeNumber(monthsText),
+              yOpt != nil || mOpt != nil else { return nil }
+        let y = yOpt ?? 0, m = mOpt ?? 0
+        guard y >= 0, m >= 0, m < 12 else { return nil }
+        // Height is optional, but text that is not a number must not be dropped silently.
+        let height = Self.number(heightText)
+        guard heightText.trimmingCharacters(in: .whitespaces).isEmpty || (height ?? 0) > 0 else { return nil }
+        return Patient(weightKg: w, years: y, months: m, heightCm: height, kidneyProblem: kidneyProblem)
     }
 
     var searchHits: [DrugSearchHit] { DrugSearch.search(query, in: data.drugs) }

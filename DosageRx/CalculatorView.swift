@@ -62,7 +62,7 @@ struct CalculatorView: View {
             }
             Toggle("Kidney problem", isOn: $model.kidneyProblem)
             if !model.weightText.isEmpty && model.patient == nil {
-                Text("Enter weight and age (months 0–11).").font(.footnote).foregroundStyle(.red)
+                Text("Check weight, age and height: numbers only, months 0–11.").font(.footnote).foregroundStyle(.red)
             }
         }
         .focused($focused)
@@ -269,8 +269,8 @@ struct CalculatorView: View {
                         .foregroundStyle(.green).bold()
                     Text("Calculated \(fmt(r.quantity.amount)) \(unitLabel(r)) (\(fmt(r.deliveredMgPerDose)) mg). \(c.editedByDoctor ? "Edited by doctor." : "Not edited.")")
                         .font(.footnote)
-                    if c.finalExceedsCap { Text("Final dose is above a maximum-dose cap.").font(.footnote).foregroundStyle(.red) }
-                    if c.finalExceedsRuleMaximum { Text("Final dose is above the rule's maximum.").font(.footnote).foregroundStyle(.orange) }
+                    if c.finalExceedsCap { Text("Final dose is above the \(fmt(r.ceilingMgPerDose)) mg cap (doctor override).").font(.footnote).bold().foregroundStyle(.red) }
+                    if c.finalExceedsRuleMaximum, let max = r.ruleMaximumMgPerDose { Text("Final dose is above the rule's maximum of \(fmt(max)) mg (doctor override).").font(.footnote).foregroundStyle(.orange) }
                     Text("Adding to a prescription arrives in Milestone 5.").font(.caption).foregroundStyle(.secondary)
                 }
             }
