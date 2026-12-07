@@ -7,15 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		21BC7439FB7F4463945C6688 /* CalculatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22FA02A203304A19D9912E6 /* CalculatorView.swift */; };
 		246E3C0C8054C9DBC9DAFE34 /* drugs.json in Resources */ = {isa = PBXBuildFile; fileRef = 49E9977862832469D662931A /* drugs.json */; };
+		3D250DED96169F74A98E55D9 /* CalculatorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 084E08CAFE04E89959024B72 /* CalculatorModel.swift */; };
 		4F7B729B09FCCE9DDD3F4383 /* DoseEngine in Frameworks */ = {isa = PBXBuildFile; productRef = CDB9EE77353442EDD59C2213 /* DoseEngine */; };
 		C2A6D4BC3BDC1449621A7C93 /* DosageRxApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B716F33C29B0842D44CD8F /* DosageRxApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		084E08CAFE04E89959024B72 /* CalculatorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorModel.swift; sourceTree = "<group>"; };
 		49B716F33C29B0842D44CD8F /* DosageRxApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DosageRxApp.swift; sourceTree = "<group>"; };
 		49E9977862832469D662931A /* drugs.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = drugs.json; sourceTree = "<group>"; };
 		94CE9C6EC9B3625A123425B9 /* DosageRx.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DosageRx.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A22FA02A203304A19D9912E6 /* CalculatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorView.swift; sourceTree = "<group>"; };
 		FC6706B30B5446071A55AFB0 /* DoseEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DoseEngine; path = Packages/DoseEngine; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -42,6 +46,8 @@
 		2E3B7C70FF95388EA16AAD98 /* DosageRx */ = {
 			isa = PBXGroup;
 			children = (
+				084E08CAFE04E89959024B72 /* CalculatorModel.swift */,
+				A22FA02A203304A19D9912E6 /* CalculatorView.swift */,
 				49B716F33C29B0842D44CD8F /* DosageRxApp.swift */,
 			);
 			path = DosageRx;
@@ -145,6 +151,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3D250DED96169F74A98E55D9 /* CalculatorModel.swift in Sources */,
+				21BC7439FB7F4463945C6688 /* CalculatorView.swift in Sources */,
 				C2A6D4BC3BDC1449621A7C93 /* DosageRxApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

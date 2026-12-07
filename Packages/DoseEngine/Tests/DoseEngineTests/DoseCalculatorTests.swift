@@ -138,11 +138,12 @@ final class DoseCalculatorTests: XCTestCase {
         let day = try result(child12kg, "amoxicillin-cap-high", "amoxicillin-susp-250-per-5", value: 90)
         XCTAssertEqual(day.targetMgPerDose, 540)   // 90 x 12 / 2, not 1080
         XCTAssertEqual(day.dosesPerDay, 2)
-        // 540 / 50 = 10.8 mL; over 5 mL the step is 0.5, and 11 mL (550 mg) is over the 90 mg/kg/day
-        // maximum, so it steps down to 10.5 mL = 525 mg.
-        XCTAssertEqual(day.quantity.amount, 10.5)
-        XCTAssertEqual(day.deliveredMgPerDose, 525)
-        XCTAssertEqual(day.deliveredMgPerDay, 1050)
+        // 540 / 50 = 10.8 mL; over 5 mL the step is 0.5, so 11 mL (550 mg). That is over the rule's
+        // 90 mg/kg/day top, which only warns (user decision); there is no explicit cap to step down for.
+        XCTAssertEqual(day.quantity.amount, 11)
+        XCTAssertEqual(day.deliveredMgPerDose, 550)
+        XCTAssertEqual(day.deliveredMgPerDay, 1100)
+        XCTAssertTrue(codes(day.warnings).contains(.aboveRuleMaximum))
 
         let dose = try result(child12kg, "amoxicillin-usual", "amoxicillin-susp-250-per-5", value: 25)
         XCTAssertEqual(dose.targetMgPerDose, 300)  // 25 x 12, not divided
@@ -182,10 +183,20 @@ final class DoseCalculatorTests: XCTestCase {
         XCTAssertEqual(r.deliveredMgPerDose, 125)
     }
 
-    func testTabletThatCannotFitIsBlocked() throws {
-        // 15 mg/kg x 30 kg = 450 mg; one unscored 500 mg tablet is over 15 mg/kg.
-        let o = try outcome(Patient(weightKg: 30, years: 9, months: 0), "paracetamol-fever-pain", "paracetamol-tab-500", value: 15, frequency: q6)
+    func testTabletOverRuleMaximumWarnsNotBlocks() throws {
+        // 15 mg/kg x 30 kg = 450 mg; one unscored 500 mg tablet (16.7 mg/kg) is over the rule's 15 mg/kg
+        // but under every explicit cap (1000 mg/dose; 75 mg/kg/day / 4 = 562.5 mg): warn only.
+        let r = try result(Patient(weightKg: 30, years: 9, months: 0), "paracetamol-fever-pain", "paracetamol-tab-500", value: 15, frequency: q6)
+        XCTAssertEqual(r.quantity.amount, 1)
+        XCTAssertEqual(r.deliveredMgPerDose, 500)
+        XCTAssertTrue(codes(r.warnings).contains(.aboveRuleMaximum))
+    }
+
+    func testTabletOverExplicitCapCannotMeasure() throws {
+        // 5 kg: 15 mg/kg = 75 mg; 75 mg/kg/day / 4 = 93.75 mg cap; one 500 mg tablet is over it.
+        let o = try outcome(Patient(weightKg: 5, ageMonths: 4), "paracetamol-fever-pain", "paracetamol-tab-500", value: 15, frequency: q6)
         XCTAssertEqual(codes(o.blocks), [.cannotMeasure])
+        XCTAssertTrue(o.manualDoseAllowed)
     }
 
     func testWholeTablets() throws {
@@ -371,7 +382,8 @@ final class DoseCalculatorTests: XCTestCase {
         XCTAssertEqual(c.finalQuantity, 3.6)
         XCTAssertEqual(c.finalMgPerDose, 180)
         XCTAssertFalse(c.editedByDoctor)
-        XCTAssertFalse(c.finalExceedsCeiling)
+        XCTAssertFalse(c.finalExceedsCap)
+        XCTAssertFalse(c.finalExceedsRuleMaximum)
     }
 
     func testConfirmStoresDoctorEditAndFlagsAboveCeiling() throws {
@@ -380,9 +392,61 @@ final class DoseCalculatorTests: XCTestCase {
         let edited = try DoseCalculator.confirm(r, acknowledged: all, finalQuantity: 4)
         XCTAssertTrue(edited.editedByDoctor)
         XCTAssertEqual(edited.finalMgPerDose, 200)
-        XCTAssertTrue(edited.finalExceedsCeiling)  // 200 mg > 15 mg/kg x 12 kg
+        XCTAssertTrue(edited.finalExceedsRuleMaximum)  // 200 mg > 15 mg/kg x 12 kg
+        XCTAssertFalse(edited.finalExceedsCap)         // under 75 mg/kg/day / 4 = 225 mg
         XCTAssertEqual(edited.calculated.deliveredMgPerDose, 180) // calculated kept
         XCTAssertThrowsError(try DoseCalculator.confirm(r, acknowledged: all, finalQuantity: 0))
+    }
+
+    // MARK: manual dose
+
+    func manual(_ patient: Patient, _ ruleId: String, _ productId: String, mg: Double,
+                frequency: String? = nil) throws -> DoseOutcome {
+        var req = try XCTUnwrap(data.request(patient: patient, ruleId: ruleId, productId: productId))
+        if let frequency { req.frequency = req.rule.frequencyOptions.first { $0.label == frequency } }
+        return DoseCalculator.manual(req, mgPerDose: mg)
+    }
+
+    func testManualDoseWhenNoAgeBand() throws {
+        let toddler = Patient(weightKg: 11, ageMonths: 18)
+        let blocked = try outcome(toddler, "cetirizine-allergy", "cetirizine-soln-1-per-1", frequency: "once daily")
+        XCTAssertTrue(blocked.manualDoseAllowed)
+        let r = try XCTUnwrap(try manual(toddler, "cetirizine-allergy", "cetirizine-soln-1-per-1", mg: 2.5, frequency: "once daily").result)
+        XCTAssertTrue(r.isManual)
+        XCTAssertEqual(r.quantity.amount, 2.5)
+        XCTAssertTrue(codes(r.warnings).isSuperset(of: [.manualDose, .ageWarning, .unverifiedData]))
+        XCTAssertNil(r.ruleMaximumMgPerDose)
+    }
+
+    func testManualDoseStillHardBlockedByAge() throws {
+        let baby = Patient(weightKg: 9, ageMonths: 11)
+        let blocked = try outcome(baby, "cetirizine-allergy", "cetirizine-soln-1-per-1", frequency: "once daily")
+        XCTAssertFalse(blocked.manualDoseAllowed)
+        let o = try manual(baby, "cetirizine-allergy", "cetirizine-soln-1-per-1", mg: 2.5, frequency: "once daily")
+        XCTAssertTrue(codes(o.blocks).contains(.belowMinAge))
+    }
+
+    func testManualDoseAboveCapWarnsNotReduced() throws {
+        let teen = Patient(weightKg: 80, years: 14, months: 0)
+        let r = try XCTUnwrap(try manual(teen, "paracetamol-fever-pain", "paracetamol-syrup-250-per-5", mg: 1200, frequency: q6).result)
+        XCTAssertEqual(r.deliveredMgPerDose, 1200)
+        XCTAssertTrue(codes(r.warnings).contains(.manualAboveCap))
+    }
+
+    func testManualDoseClavulanateStillRefused() throws {
+        // 540 mg x 2 / 4 = 270 mg/day clavulanate > 150 at 12 kg.
+        let o = try manual(child12kg, "co-amoxiclav-cap", "co-amoxiclav-susp-250-62-5-per-5", mg: 540)
+        XCTAssertTrue(codes(o.blocks).contains(.clavulanateLimitExceeded))
+    }
+
+    func testConfirmRefusesEditAboveClavulanateLimit() throws {
+        let r = try result(child12kg, "co-amoxiclav-cap", "co-amoxiclav-susp-400-57-per-5", value: 80) // 480 mg = 6 mL
+        let all = Set(r.warnings.map(\.code))
+        XCTAssertNoThrow(try DoseCalculator.confirm(r, acknowledged: all))
+        // 10 mL x 11.4 mg/mL x 2 = 228 mg/day > 150 limit.
+        XCTAssertThrowsError(try DoseCalculator.confirm(r, acknowledged: all, finalQuantity: 10)) { e in
+            guard case ConfirmError.clavulanateLimitExceeded = e else { return XCTFail("\(e)") }
+        }
     }
 
     // MARK: verification

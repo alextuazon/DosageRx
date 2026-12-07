@@ -7,11 +7,16 @@
 //   1. check inputs and that drug / rule / product / rounding belong together
 //   2. hard blocks (below minimum age or weight), warnings (age, weight, kidney)
 //   3. frequency and the doctor's chosen mg/kg (must be inside the rule's range)
-//   4. raw mg per dose (mg/kg/dose, mg/kg/day ÷ doses, age band, or BSA)
+//   4. raw mg per dose (mg/kg/dose, mg/kg/day ÷ doses, age band, BSA, or doctor-entered)
 //   5. caps: max per dose, adult max, max per day, max mg/kg/day; the lowest wins
 //   6. co-amoxiclav: clavulanate limit using the product ratio (refuse + name ratios that fit)
-//   7. convert to mL or tablets, round, then RE-CHECK every cap on the delivered mg
-//      and step down one graduation while any cap is exceeded
+//   7. convert to mL or tablets, round, then RE-CHECK the explicit caps and the clavulanate
+//      limit on the delivered mg and step down one graduation while any is exceeded.
+//      Going over the rule's own mg/kg maximum by rounding only warns (user decision).
+//
+// Manual dose: when the engine cannot calculate (no age band, cannot measure), the doctor
+// may enter mg per dose. Hard blocks still apply; exceeding an explicit cap warns;
+// exceeding the clavulanate limit is refused.
 
 import Foundation
 
@@ -28,7 +33,7 @@ public struct DoseRequest: Hashable, Sendable {
     public var chosenValue: Double?
     /// May be nil only when the rule has exactly one frequency option.
     public var frequency: FrequencyOption?
-    /// Other products of the same drug, used to say which co-amoxiclav ratio would fit.
+    /// Other products of the same drug, used for co-amoxiclav ratios and strength mix-up checks.
     public var siblingProducts: [Product]
     public var weightCheck: WeightCheckConfig?
 
@@ -50,12 +55,15 @@ public struct DoseIssue: Hashable, Sendable, Codable {
         // warnings (each must be acknowledged with a tap)
         case cappedAtMax, aboveMaxAge, aboveMaxWeight, ageWarning, kidneyRenallyCleared, kidneyUnknown
         case weightImplausible, weightHeavy, roundingChangedDose, roundedBelowRange, unverifiedData
-        case noAbsoluteMaximum, strengthMixupRisk
+        case noAbsoluteMaximum, strengthMixupRisk, aboveRuleMaximum, manualDose, manualAboveCap
     }
     public let code: Code
     public let message: String
 
     public init(_ code: Code, _ message: String) { self.code = code; self.message = message }
+
+    /// Blocks the doctor may get past by entering a dose manually.
+    public static let manualAllowedBlocks: Set<Code> = [.noAgeBand, .cannotMeasure]
 }
 
 public enum Quantity: Hashable, Sendable {
@@ -78,6 +86,8 @@ public struct DoseResult: Hashable, Sendable {
     public var productLabel: String
     /// What the mg measure, e.g. "amoxicillin" or "elemental zinc".
     public var strengthBasis: String
+    /// True if the doctor entered the mg per dose instead of the rule calculating it.
+    public var isManual: Bool
     /// mg per dose before any cap.
     public var uncappedMgPerDose: Double
     /// mg per dose after caps, before rounding.
@@ -87,14 +97,21 @@ public struct DoseResult: Hashable, Sendable {
     public var deliveredMgPerDay: Double
     /// Co-amoxiclav only: clavulanic acid delivered per day.
     public var deliveredClavulanateMgPerDay: Double?
+    /// Co-amoxiclav only: clavulanic acid limit per day for this patient.
+    public var clavulanateLimitMgPerDay: Double?
+    /// Co-amoxiclav only: mg clavulanic acid per mL or per tablet.
+    public var clavulanateMgPerQuantityUnit: Double?
     public var dosesPerDay: Int
     public var frequencyLabel: String
     public var intervalHours: ValueRange
     public var durationDays: ValueRange?
     public var quantity: Quantity
-    /// Lowest of all caps (incl. the rule's own maximum), as mg per dose. A doctor's
-    /// edited dose above this is flagged on confirmation.
+    /// Lowest explicit cap (max per dose / per day / adult / mg/kg/day), as mg per dose.
+    /// Infinity if the rule has none.
     public var ceilingMgPerDose: Double
+    /// The rule's own maximum as mg per dose (top of its mg/kg range, or the age-band dose).
+    /// nil for manual doses.
+    public var ruleMaximumMgPerDose: Double?
     /// mg delivered per mL (liquids) or per tablet/capsule.
     public var mgPerQuantityUnit: Double
     /// Human-readable steps with the numbers plugged in.
@@ -117,6 +134,11 @@ public enum DoseOutcome: Hashable, Sendable {
         case let .blocked(_, w): w
         }
     }
+    /// True if every block is one the doctor may get past with a manual dose.
+    public var manualDoseAllowed: Bool {
+        let codes = Set(blocks.map(\.code))
+        return !codes.isEmpty && codes.isSubset(of: DoseIssue.manualAllowedBlocks)
+    }
 }
 
 // MARK: - Engine
@@ -125,16 +147,24 @@ public enum DoseCalculator {
     /// Tolerance for comparing mg (floating-point noise only, far below any measurable amount).
     static let eps = 1e-6
 
-    public static func calculate(_ req: DoseRequest) -> DoseOutcome {
+    /// Calculate the dose from the rule.
+    public static func calculate(_ req: DoseRequest) -> DoseOutcome { run(req, manualMg: nil) }
+
+    /// Doctor-entered mg per dose, for when the rule cannot calculate. Same checks, labelled manual.
+    public static func manual(_ req: DoseRequest, mgPerDose: Double) -> DoseOutcome { run(req, manualMg: mgPerDose) }
+
+    static func run(_ req: DoseRequest, manualMg: Double?) -> DoseOutcome {
         var blocks: [DoseIssue] = []
         var warnings: [DoseIssue] = []
         let p = req.patient, rule = req.rule, drug = req.drug, product = req.product
         let wt = p.weightKg
+        let isManual = manualMg != nil
 
         // 1. inputs and consistency
         if !(wt.isFinite && wt > 0 && wt <= 200) { blocks.append(.init(.invalidInput, "Weight must be between 0 and 200 kg (got \(fmt(wt)) kg).")) }
         if p.ageMonths < 0 || p.ageMonths > 216 { blocks.append(.init(.invalidInput, "Age must be between 0 and 18 years.")) }
         if let h = p.heightCm, !(h.isFinite && h >= 30 && h <= 230) { blocks.append(.init(.invalidInput, "Height must be between 30 and 230 cm.")) }
+        if let m = manualMg, !(m.isFinite && m > 0) { blocks.append(.init(.invalidInput, "Enter a manual dose above 0 mg.")) }
         if rule.drugId != drug.id || product.drugId != drug.id {
             blocks.append(.init(.mismatchedData, "The rule or product does not belong to \(drug.genericName)."))
         }
@@ -143,7 +173,7 @@ public enum DoseCalculator {
         }
         guard blocks.isEmpty else { return .blocked(blocks: blocks, warnings: warnings) }
 
-        // 2. eligibility and patient warnings
+        // 2. eligibility and patient warnings (hard blocks apply to manual doses too)
         let age = ageText(p.ageMonths)
         if let minA = rule.minAgeMonths, p.ageMonths < minA {
             blocks.append(.init(.belowMinAge, "\(drug.genericName) (\(rule.indication)) is blocked under \(ageText(minA)). Patient is \(age)."))
@@ -189,9 +219,9 @@ public enum DoseCalculator {
 
         // 4. raw mg per dose
         var formula: [String] = []
-        let raw: Double          // mg per dose before caps
-        let ruleCeiling: Double  // the rule's own maximum, as mg per dose
-        var ruleFloor: Double?   // the rule's minimum, as mg per dose (range rules only)
+        let raw: Double            // mg per dose before caps
+        var ruleCeiling: Double?   // the rule's own maximum, as mg per dose
+        var ruleFloor: Double?     // the rule's minimum, as mg per dose (range rules only)
 
         func pick(_ r: ValueRange, unit: String) -> Double? {
             if let v = req.chosenValue {
@@ -206,44 +236,51 @@ public enum DoseCalculator {
             return nil
         }
 
-        switch rule.dose {
-        case let .mgPerKgDose(r):
-            guard let v = pick(r, unit: "mg/kg/dose") else { return .blocked(blocks: blocks, warnings: warnings) }
-            raw = v * wt
-            ruleCeiling = r.max * wt
-            ruleFloor = r.min * wt
-            formula.append("\(fmt(v)) mg/kg/dose × \(fmt(wt)) kg = \(fmt(raw)) mg per dose")
-            formula.append("× \(freq.dosesPerDay) doses/day = \(fmt(raw * n)) mg/day")
-        case let .mgPerKgDay(r):
-            guard let v = pick(r, unit: "mg/kg/day") else { return .blocked(blocks: blocks, warnings: warnings) }
-            let perDay = v * wt
-            raw = perDay / n
-            ruleCeiling = r.max * wt / n
-            ruleFloor = r.min * wt / n
-            formula.append("\(fmt(v)) mg/kg/day × \(fmt(wt)) kg = \(fmt(perDay)) mg/day")
-            formula.append("\(fmt(perDay)) mg/day ÷ \(freq.dosesPerDay) doses = \(fmt(raw)) mg per dose")
-        case let .fixedAgeBand(bands):
-            guard let band = bands.first(where: { p.ageMonths >= $0.minAgeMonths && ($0.maxAgeMonths.map { p.ageMonths < $0 } ?? true) }) else {
-                blocks.append(.init(.noAgeBand, "No fixed dose for age \(age) in this rule. The prescriber must set the dose."))
-                return .blocked(blocks: blocks, warnings: warnings)
+        if let m = manualMg {
+            raw = m
+            formula.append("Doctor-entered dose: \(fmt(m)) mg per dose (not calculated by the rule)")
+            formula.append("× \(freq.dosesPerDay) doses/day = \(fmt(m * n)) mg/day")
+            warnings.append(.init(.manualDose, "Dose entered manually by the doctor, not calculated from the rule."))
+        } else {
+            switch rule.dose {
+            case let .mgPerKgDose(r):
+                guard let v = pick(r, unit: "mg/kg/dose") else { return .blocked(blocks: blocks, warnings: warnings) }
+                raw = v * wt
+                ruleCeiling = r.max * wt
+                ruleFloor = r.min * wt
+                formula.append("\(fmt(v)) mg/kg/dose × \(fmt(wt)) kg = \(fmt(raw)) mg per dose")
+                formula.append("× \(freq.dosesPerDay) doses/day = \(fmt(raw * n)) mg/day")
+            case let .mgPerKgDay(r):
+                guard let v = pick(r, unit: "mg/kg/day") else { return .blocked(blocks: blocks, warnings: warnings) }
+                let perDay = v * wt
+                raw = perDay / n
+                ruleCeiling = r.max * wt / n
+                ruleFloor = r.min * wt / n
+                formula.append("\(fmt(v)) mg/kg/day × \(fmt(wt)) kg = \(fmt(perDay)) mg/day")
+                formula.append("\(fmt(perDay)) mg/day ÷ \(freq.dosesPerDay) doses = \(fmt(raw)) mg per dose")
+            case let .fixedAgeBand(bands):
+                guard let band = bands.first(where: { p.ageMonths >= $0.minAgeMonths && ($0.maxAgeMonths.map { p.ageMonths < $0 } ?? true) }) else {
+                    blocks.append(.init(.noAgeBand, "No fixed dose for age \(age) in this rule. The prescriber must set the dose (enter it manually)."))
+                    return .blocked(blocks: blocks, warnings: warnings)
+                }
+                raw = band.doseMg
+                ruleCeiling = band.doseMg
+                let upper = band.maxAgeMonths.map { "to under \(ageText($0))" } ?? "and over"
+                formula.append("Age \(age): band \(ageText(band.minAgeMonths)) \(upper) = \(fmt(raw)) mg per dose")
+                formula.append("× \(freq.dosesPerDay) doses/day = \(fmt(raw * n)) mg/day")
+            case let .bsa(r):
+                guard let h = p.heightCm else {
+                    blocks.append(.init(.heightRequired, "This rule is dosed by body surface area. Enter the height."))
+                    return .blocked(blocks: blocks, warnings: warnings)
+                }
+                guard let v = pick(r, unit: "mg/m²") else { return .blocked(blocks: blocks, warnings: warnings) }
+                let bsa = mostellerBSA(heightCm: h, weightKg: wt)
+                raw = v * bsa
+                ruleCeiling = r.max * bsa
+                ruleFloor = r.min * bsa
+                formula.append("BSA = √(\(fmt(h)) cm × \(fmt(wt)) kg ÷ 3600) = \(fmt(bsa)) m²")
+                formula.append("\(fmt(v)) mg/m² × \(fmt(bsa)) m² = \(fmt(raw)) mg per dose")
             }
-            raw = band.doseMg
-            ruleCeiling = band.doseMg
-            let upper = band.maxAgeMonths.map { "to under \(ageText($0))" } ?? "and over"
-            formula.append("Age \(age): band \(ageText(band.minAgeMonths)) \(upper) = \(fmt(raw)) mg per dose")
-            formula.append("× \(freq.dosesPerDay) doses/day = \(fmt(raw * n)) mg/day")
-        case let .bsa(r):
-            guard let h = p.heightCm else {
-                blocks.append(.init(.heightRequired, "This rule is dosed by body surface area. Enter the height."))
-                return .blocked(blocks: blocks, warnings: warnings)
-            }
-            guard let v = pick(r, unit: "mg/m²") else { return .blocked(blocks: blocks, warnings: warnings) }
-            let bsa = mostellerBSA(heightCm: h, weightKg: wt)
-            raw = v * bsa
-            ruleCeiling = r.max * bsa
-            ruleFloor = r.min * bsa
-            formula.append("BSA = √(\(fmt(h)) cm × \(fmt(wt)) kg ÷ 3600) = \(fmt(bsa)) m²")
-            formula.append("\(fmt(v)) mg/m² × \(fmt(bsa)) m² = \(fmt(raw)) mg per dose")
         }
         guard blocks.isEmpty else { return .blocked(blocks: blocks, warnings: warnings) }
 
@@ -256,13 +293,20 @@ public enum DoseCalculator {
         if let x = rule.maxMgPerKgDay { caps.append(("max \(fmt(x)) mg/kg/day × \(fmt(wt)) kg ÷ \(freq.dosesPerDay)", x * wt / n)) }
 
         let capCeiling = caps.map(\.perDose).min() ?? .infinity
-        let target = min(raw, capCeiling)
+        let hitCaps = caps.filter { $0.perDose <= capCeiling + eps }.map(\.label).joined(separator: "; ")
+        var target = raw
         var capped = false
         if raw > capCeiling + eps {
-            capped = true
-            let hit = caps.filter { $0.perDose <= capCeiling + eps }.map(\.label).joined(separator: "; ")
-            formula.append("Capped: \(fmt(raw)) mg > \(hit) → \(fmt(target)) mg per dose")
-            warnings.append(.init(.cappedAtMax, "Dose capped at \(fmt(target)) mg per dose (\(hit)). Calculated dose was \(fmt(raw)) mg."))
+            if isManual {
+                // The doctor's own dose is not silently reduced; it must be acknowledged.
+                warnings.append(.init(.manualAboveCap, "Manual dose \(fmt(raw)) mg is above the cap of \(fmt(capCeiling)) mg per dose (\(hitCaps))."))
+                formula.append("Above cap: \(fmt(raw)) mg > \(hitCaps) (not reduced: manual dose)")
+            } else {
+                capped = true
+                target = capCeiling
+                formula.append("Capped: \(fmt(raw)) mg > \(hitCaps) → \(fmt(target)) mg per dose")
+                warnings.append(.init(.cappedAtMax, "Dose capped at \(fmt(target)) mg per dose (\(hitCaps)). Calculated dose was \(fmt(raw)) mg."))
+            }
         } else if !caps.isEmpty {
             formula.append("Caps checked (\(caps.map(\.label).joined(separator: "; "))): not reached")
         }
@@ -270,7 +314,7 @@ public enum DoseCalculator {
         // No absolute (mg) maximum at all: the dose grows with weight without limit. Say so.
         let isAgeBand: Bool = { if case .fixedAgeBand = rule.dose { return true }; return false }()
         let hasAbsoluteMax = [rule.maxDoseMg, rule.maxDailyMg, rule.adultMaxDoseMg, rule.adultMaxDailyMg].contains { $0 != nil }
-        if !isAgeBand && !hasAbsoluteMax {
+        if (!isAgeBand || isManual) && !hasAbsoluteMax {
             formula.append("No maximum dose (mg) is set in the data for this rule")
             warnings.append(.init(.noAbsoluteMaximum, "No maximum dose in mg is set for this rule, so the dose is not capped. \(fmt(target)) mg per dose, \(fmt(target * n)) mg/day. Check against the adult maximum."))
         }
@@ -281,15 +325,17 @@ public enum DoseCalculator {
             warnings.append(.init(.weightHeavy, "Weight \(fmt(wt)) kg is well above expected for age \(age) (about \(fmt(expected)) kg, \(fmt(ratio * 100))%). Dose uses actual weight.\(capNote)"))
         }
 
-        // 6. co-amoxiclav: clavulanate limit
+        // 6. co-amoxiclav: clavulanate limit (refused, also for manual doses)
         var clavCeiling = Double.infinity
-        var clavPerUnitOfQuantity: Double?
+        var clavPerUnit: Double?
+        var clavLimitDay: Double?
         if let limit = rule.clavulanateLimit {
             guard let ratio = product.clavulanateRatio, let clavMg = product.clavulanateMg else {
                 blocks.append(.init(.mismatchedData, "This rule has a clavulanate limit but the product has no clavulanate amount."))
                 return .blocked(blocks: blocks, warnings: warnings)
             }
             let limitDay = min(limit.maxMgPerKgDay * wt, limit.maxMgDay)
+            clavLimitDay = limitDay
             let clavDay = target * n / ratio
             formula.append("Clavulanate: \(fmt(target * n)) mg/day amoxicillin ÷ \(fmt(ratio)) (\(ratioText(ratio))) = \(fmt(clavDay)) mg/day; limit min(\(fmt(limit.maxMgPerKgDay)) mg/kg/day × \(fmt(wt)) kg, \(fmt(limit.maxMgDay)) mg/day) = \(fmt(limitDay)) mg/day")
             if clavDay > limitDay + eps {
@@ -307,13 +353,14 @@ public enum DoseCalculator {
             }
             clavCeiling = limitDay / n * ratio
             switch product.strength {
-            case let .perVolume(_, perMl): clavPerUnitOfQuantity = clavMg / perMl
-            case .perUnit: clavPerUnitOfQuantity = clavMg
+            case let .perVolume(_, perMl): clavPerUnit = clavMg / perMl
+            case .perUnit: clavPerUnit = clavMg
             }
         }
 
-        // 7. quantity, rounding, re-check
-        let ceiling = min(ruleCeiling, capCeiling, clavCeiling)
+        // 7. quantity, rounding, re-check. Step down only for explicit caps and the clavulanate
+        //    limit; a manual dose is not stepped down for caps it already exceeds by choice.
+        let ceiling = min(isManual ? max(capCeiling, target) : capCeiling, clavCeiling)
         let mgPerUnit: Double
         let quantity: Quantity
         switch (product.strength, req.rounding) {
@@ -331,7 +378,7 @@ public enum DoseCalculator {
                 if let s = Rounding.volumeStep(for: ml, tiers: profile.tiers) { step = min(step, s) }
             }
             if ml <= 0 {
-                blocks.append(.init(.cannotMeasure, "\(fmt(target)) mg cannot be measured with \(product.labelText) without going over the maximum. Choose another product."))
+                blocks.append(.init(.cannotMeasure, "\(fmt(target)) mg cannot be measured with \(product.labelText) without going over the maximum. Choose another product or enter a dose manually."))
                 return .blocked(blocks: blocks, warnings: warnings)
             }
             let note = ml < firstMl ? " (stepped down from \(fmt(firstMl)) mL to stay within the maximum)" : ""
@@ -359,7 +406,7 @@ public enum DoseCalculator {
             let firstCount = count
             while count * amount > ceiling + eps && count > 0 { count = Rounding.clean(count - step) }
             if count <= 0 {
-                blocks.append(.init(.cannotMeasure, "\(fmt(target)) mg cannot be given with \(product.labelText) (\(step == 1 ? "whole" : "\(fmt(step))") \(unitName(product.form))s only) without going over the maximum. Choose a liquid or another strength."))
+                blocks.append(.init(.cannotMeasure, "\(fmt(target)) mg cannot be given with \(product.labelText) (\(step == 1 ? "whole" : "\(fmt(step))") \(unitName(product.form))s only) without going over the maximum. Choose a liquid or another strength, or enter a dose manually."))
                 return .blocked(blocks: blocks, warnings: warnings)
             }
             let note = count < firstCount ? " (stepped down from \(fmt(firstCount)) to stay within the maximum)" : ""
@@ -375,6 +422,9 @@ public enum DoseCalculator {
         if target > 0, abs(delivered - target) / target > 0.10 {
             warnings.append(.init(.roundingChangedDose, "Rounding changed the dose by \(fmt(abs(delivered - target) / target * 100))%: \(fmt(target)) mg calculated, \(fmt(delivered)) mg delivered."))
         }
+        if let top = ruleCeiling, delivered > top + eps {
+            warnings.append(.init(.aboveRuleMaximum, "After rounding, \(fmt(delivered)) mg per dose is above this rule's maximum of \(fmt(top)) mg per dose (\(fmt(delivered / wt)) mg/kg)."))
+        }
         if let floor = ruleFloor, delivered < floor - eps {
             warnings.append(.init(.roundedBelowRange, "Delivered dose \(fmt(delivered)) mg is below the rule's minimum (\(fmt(floor)) mg per dose) after rounding."))
         }
@@ -387,12 +437,14 @@ public enum DoseCalculator {
 
         return .calculated(DoseResult(
             ruleId: rule.id, productId: product.id, productLabel: product.labelText,
-            strengthBasis: product.strengthBasis,
+            strengthBasis: product.strengthBasis, isManual: isManual,
             uncappedMgPerDose: Rounding.clean(raw), targetMgPerDose: Rounding.clean(target),
             deliveredMgPerDose: delivered, deliveredMgPerDay: Rounding.clean(delivered * n),
-            deliveredClavulanateMgPerDay: clavPerUnitOfQuantity.map { Rounding.clean(quantity.amount * $0 * n) },
+            deliveredClavulanateMgPerDay: clavPerUnit.map { Rounding.clean(quantity.amount * $0 * n) },
+            clavulanateLimitMgPerDay: clavLimitDay, clavulanateMgPerQuantityUnit: clavPerUnit,
             dosesPerDay: freq.dosesPerDay, frequencyLabel: freq.label, intervalHours: freq.intervalHours,
-            durationDays: rule.durationDays, quantity: quantity, ceilingMgPerDose: Rounding.clean(ceiling),
+            durationDays: rule.durationDays, quantity: quantity, ceilingMgPerDose: capCeiling,
+            ruleMaximumMgPerDose: ruleCeiling.map(Rounding.clean),
             mgPerQuantityUnit: mgPerUnit, formula: formula, reference: rule.reference,
             warnings: warnings, dataVerified: dataVerified))
     }
@@ -421,14 +473,18 @@ public struct ConfirmedDose: Hashable, Sendable {
     public var finalQuantity: Double
     public var finalMgPerDose: Double
     public var editedByDoctor: Bool
-    /// True if the doctor's edited dose is above the engine's ceiling. Shown on the Rx review.
-    public var finalExceedsCeiling: Bool
+    /// Final dose above an explicit cap (max per dose / per day / adult / mg/kg/day).
+    public var finalExceedsCap: Bool
+    /// Final dose above the rule's own maximum (top of the mg/kg range).
+    public var finalExceedsRuleMaximum: Bool
     public var acknowledgedWarnings: Set<DoseIssue.Code>
 }
 
 public enum ConfirmError: Error, Equatable {
     case unacknowledgedWarnings([DoseIssue.Code])
     case invalidFinalQuantity
+    /// Co-amoxiclav: the edited dose breaks the clavulanate limit. Refused.
+    case clavulanateLimitExceeded(clavulanateMgPerDay: Double, limitMgPerDay: Double)
 }
 
 extension DoseCalculator {
@@ -441,10 +497,15 @@ extension DoseCalculator {
         }
         let qty = finalQuantity ?? result.quantity.amount
         guard qty.isFinite, qty > 0 else { throw ConfirmError.invalidFinalQuantity }
+        if let perUnit = result.clavulanateMgPerQuantityUnit, let limit = result.clavulanateLimitMgPerDay {
+            let clavDay = Rounding.clean(qty * perUnit * Double(result.dosesPerDay))
+            if clavDay > limit + eps { throw ConfirmError.clavulanateLimitExceeded(clavulanateMgPerDay: clavDay, limitMgPerDay: limit) }
+        }
         let mg = Rounding.clean(qty * result.mgPerQuantityUnit)
         return ConfirmedDose(calculated: result, finalQuantity: qty, finalMgPerDose: mg,
                              editedByDoctor: abs(qty - result.quantity.amount) > eps,
-                             finalExceedsCeiling: mg > result.ceilingMgPerDose + eps,
+                             finalExceedsCap: mg > result.ceilingMgPerDose + eps,
+                             finalExceedsRuleMaximum: result.ruleMaximumMgPerDose.map { mg > $0 + eps } ?? false,
                              acknowledgedWarnings: acknowledged)
     }
 }
