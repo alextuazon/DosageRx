@@ -214,7 +214,7 @@ type NewPatient = { lastName: string; firstName: string; middleName: string; bir
 
 export type AddOutcome = { ok: true; note: string | null } | { ok: false; message: string }
 
-export function Wizard({ data, patients, startPatient, startAt, onSavePatient, onAdd, onAddMedicine, onReview, onExit }: {
+export function Wizard({ data, patients, startPatient, startAt, onSavePatient, onAdd, onAddMedicine, onReview, onExit, onScrollToTop }: {
   data: DrugDataFile
   patients: Patient[]
   /** A known patient: skip the patient questions and start at their weight or at the medicine. */
@@ -225,16 +225,17 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
   onAddMedicine: (i: CustomMedicineInput) => Promise<void>
   onReview: (patientId: string) => void
   onExit: () => void
+  onScrollToTop: () => void
 }) {
   const today = todayISO()
   const [steps, setSteps] = useState<Step[]>([startPatient ? startAt : 'who'])
   const step = steps[steps.length - 1]
   const cameBack = useBack(steps.length)
-  const go = (s: Step) => { setError(null); setSteps((x) => [...x, s]); window.scrollTo({ top: 0 }) }
+  const go = (s: Step) => { setError(null); setSteps((x) => [...x, s]); onScrollToTop() }
   const back = () => {
     if (busy) return
     setError(null)
-    if (steps.length > 1) { setSteps((x) => x.slice(0, -1)); window.scrollTo({ top: 0 }) }
+    if (steps.length > 1) { setSteps((x) => x.slice(0, -1)); onScrollToTop() }
     else onExit()
   }
   const [patient, setPatient] = useState<Patient | null>(startPatient)
@@ -296,7 +297,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
       setPatient(p)
       setWeightText('')
       setSteps(['who', 'weight'])
-      window.scrollTo({ top: 0 })
+      onScrollToTop()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -398,7 +399,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
     setCalc(withPatient(data, emptyState, patient, today))
     setMedicineQuery('')
     setSteps(['drug'])
-    window.scrollTo({ top: 0 })
+    onScrollToTop()
   }
 
   const flow = { stage, context, justAdvanced: advancedAt === step, back: cameBack } as const
@@ -571,7 +572,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
 
 // MARK: review and finalize
 
-export function Review({ fromWizard = false, data, patient, drafts, doctor, book, onRemoveItem, onFinalize, onVoid, onAddMore, onOpenSettings, onHome }: {
+export function Review({ fromWizard = false, data, patient, drafts, doctor, book, onRemoveItem, onFinalize, onVoid, onAddMore, onOpenSettings, onHome, onScrollToTop }: {
   data: DrugDataFile
   patient: Patient | null
   drafts: Draft[]
@@ -583,6 +584,7 @@ export function Review({ fromWizard = false, data, patient, drafts, doctor, book
   onAddMore: () => void
   onOpenSettings: () => void
   onHome: () => void
+  onScrollToTop: () => void
   /** Arrived from the wizard's last step, so the finished Medicine stage draws its check. */
   fromWizard?: boolean
 }) {
@@ -671,6 +673,7 @@ export function Review({ fromWizard = false, data, patient, drafts, doctor, book
                   onClick={() => void update(d.id, async () => {
                     const rx = await onFinalize(d)
                     setIssued((x) => [...x, rx.id])
+                    onScrollToTop()
                   }, 'Could not finalize this prescription.')} {...PRESS}>
                   {busy === d.id ? 'Finalizing…' : 'Finalize prescription'}{busy !== d.id && <ArrowRight {...IC} />}
                 </motion.button>

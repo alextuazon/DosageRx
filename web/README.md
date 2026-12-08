@@ -83,7 +83,7 @@ data and the Face ID passkey behind on the old one.
 - The PDF stays marked DRAFT until the reference values are verified (Settings → Reference data).
 - A medicine that is half-way through its questions is not saved. Each medicine is saved as a draft when it is added.
 - Prescription records are hashed as stored. Reading a record must not add or drop fields (no zod `.default()` in `RxSchema`), or older prescriptions would look changed.
-- Home: the date small, a greeting as the title ("Good morning, Dr. <name>"; morning 5–12, afternoon 12–18, evening otherwise; `src/ui/greeting.ts`), a large "New prescription" card with a small bottle-and-syringe picture, unfinished drafts, a menu (Patients, Issued prescriptions, Settings, each with a count), and the last three prescriptions.
+- Home: the date small, a greeting as the title ("Good morning, Dr. <name>"; morning 5–12, afternoon 12–18, evening otherwise; `src/ui/greeting.ts`), a large "New prescription" card with a small bottle-and-syringe picture, the latest draft and issued prescription with medicine counts, and shortcuts to all drafts or the issued history. On phones the header stays in place and longer records scroll inside the screen or sheet.
 - Prescription layout (PDF and screen): label-and-line patient fields (Name | Date, Address | Age, Sex, Weight), a large Rx mark with the medicines numbered beside it, each with "Sig:" and "Dispense:" lines, and a light diagonal watermark of patient, date and Rx number.
 
 ## Look and motion (2026-12-08)

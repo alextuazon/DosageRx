@@ -8,7 +8,7 @@
 
 import { ChevronLeft, LockKeyhole } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type DrugDataFile } from '../engine'
 import { buildRx, canAddToDraft, finalizeCheck, makeItem, patientMatch, suggestedTotal, verificationCode } from '../rx/rules'
 import type { Draft, Rx } from '../rx/types'
@@ -40,6 +40,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
   const [skipGate, setSkipGate] = useState(false)
   const [screen, setScreen] = useState<ScreenId>('home')
   const [dir, setDir] = useState(1)
+  const viewport = useRef<HTMLDivElement>(null)
   // Review just came from the wizard's last step: its Medicine check draws once.
   const [reviewFromWizard, setReviewFromWizard] = useState(false)
   /** Patient the wizard starts with (continue / use from Patients), and where it starts. */
@@ -129,20 +130,27 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
       else hiddenAt = null
     }
     const t = setInterval(() => { if (Date.now() - last >= IDLE_MS) lock() }, 10_000)
-    const events = ['pointerdown', 'keydown', 'scroll'] as const
+    const events = ['pointerdown', 'keydown'] as const
+    window.addEventListener('scroll', touch, { passive: true, capture: true })
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }))
     document.addEventListener('visibilitychange', onVis)
     return () => {
       clearInterval(t)
       events.forEach((e) => window.removeEventListener(e, touch))
+      window.removeEventListener('scroll', touch, true)
       document.removeEventListener('visibilitychange', onVis)
     }
   }, [status, lock])
 
+  const scrollToTop = () => {
+    viewport.current?.scrollTo(0, 0)
+    window.scrollTo(0, 0)
+  }
+
   const go = (id: ScreenId) => {
     setDir(id === 'home' ? -1 : 1)
     setScreen(id)
-    window.scrollTo({ top: 0, behavior: 'auto' })
+    scrollToTop()
   }
 
   const onUnlocked = async () => {
@@ -281,7 +289,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
       </header>
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
-        <motion.div className="screen-content" key={screen === 'wizard' ? `wizard-${wizKey}` : screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
+        <motion.div ref={viewport} className="screen-content" key={screen === 'wizard' ? `wizard-${wizKey}` : screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
           {screen === 'home' && (
             <Home doctor={doctor} drafts={drafts} patients={patients} rxs={book?.rxs ?? []} voided={new Set((book?.voids ?? []).map((v) => v.rxId))} onNew={() => startWizard(null)}
               onContinue={openReview} onOpen={(w) => {
@@ -292,11 +300,11 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
           {screen === 'wizard' && (
             <Wizard key={wizKey} data={data} patients={patients} startPatient={startPatient} startAt={wizStart?.at ?? 'weight'}
               onSavePatient={savePatient} onAdd={addItem} onAddMedicine={addMedicine}
-              onExit={() => go(wizStart?.returnTo ?? 'home')} onReview={(id) => openReview(id, true)} />
+              onScrollToTop={scrollToTop} onExit={() => go(wizStart?.returnTo ?? 'home')} onReview={(id) => openReview(id, true)} />
           )}
           {screen === 'review' && (
             <Review fromWizard={reviewFromWizard} data={data} patient={reviewPatient} drafts={drafts.filter((d) => d.patientId === reviewId)} doctor={doctor} book={book}
-              onHome={() => go('home')} onOpenSettings={() => { setReturnToReview(true); go('settings') }}
+              onScrollToTop={scrollToTop} onHome={() => go('home')} onOpenSettings={() => { setReturnToReview(true); go('settings') }}
               onAddMore={() => reviewPatient && startWizard({
                 patientId: reviewPatient.id,
                 at: latestWeight(reviewPatient)?.date === todayISO() ? 'drug' : 'weight',
