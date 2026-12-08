@@ -4,7 +4,7 @@
 // Transform and opacity only. MotionConfig reducedMotion="user" drops the movement for
 // people who ask for reduced motion; opacity fades stay.
 
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { fmt } from '../engine'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
@@ -194,13 +194,14 @@ export function Seal() {
 // ---------- Logo (draws on at launch) ----------
 
 export function Logo() {
+  const reduce = useReducedMotion()
   const strokes = ['M22 42 40 24', 'M36 20l8 8', 'M44 16l4 4', 'M27 31l6 6', 'M18 46l-4 4', 'M19 37l8 8']
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true">
       <rect width={64} height={64} rx={14} fill="var(--accent)" />
       {strokes.map((d, i) => (
         <motion.path key={d} d={d} fill="none" stroke="#fff" strokeWidth={4.5} strokeLinecap="round"
-          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.1 + i * 0.07, ease: EASE_OUT }} />
+          initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduce ? 0 : 0.45, delay: reduce ? 0 : 0.1 + i * 0.07, ease: EASE_OUT }} />
       ))}
     </svg>
   )

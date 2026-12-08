@@ -1,4 +1,6 @@
 // First-run setup, the lock screen, and the "add to Home Screen first" gate.
+import { Check, KeyRound, Share } from 'lucide-react'
+import { BottleArt } from './BottleArt'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { enrollPasskey, passkeyPrf, passkeysAvailable } from '../store/passkey'
@@ -26,10 +28,10 @@ function Brand({ title, sub }: { title: string; sub?: string }) {
 export function InstallGate({ onContinueAnyway }: { onContinueAnyway: () => void }) {
   return (
     <div className="lock-page">
-      <motion.section className="card lock-card" {...ENTER}>
+      <motion.section className="card lock-card install-card" {...ENTER}>
         <Brand title="Add DosageRx to your Home Screen" sub="Patient records are kept only inside the installed app on this iPhone." />
         <ol className="steps-list">
-          <li>Tap the <strong>Share</strong> button in Safari.</li>
+          <li>Tap <strong><Share size={16} aria-hidden /> Share</strong> in Safari.</li>
           <li>Choose <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
           <li>Open <strong>DosageRx</strong> from the Home Screen and set your passcode there.</li>
         </ol>
@@ -50,6 +52,7 @@ export function Setup({ vault, onDone }: { vault: Vault; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [canFaceId, setCanFaceId] = useState(false)
   const hint = passcodeHint(p1)
+  const repeatInput = useRef<HTMLInputElement>(null)
   const match = p1 === p2
 
   const create = async () => {
@@ -90,17 +93,36 @@ export function Setup({ vault, onDone }: { vault: Vault; onDone: () => void }) {
     <div className="lock-page">
       <AnimatePresence mode="wait">
         {step === 'passcode' ? (
-          <motion.section key="pass" className="card lock-card" {...ENTER}>
-            <Brand title="Welcome to DosageRx" sub="Choose a passcode. It encrypts every patient record on this phone." />
-            <form onSubmit={(e) => { e.preventDefault(); if (hint.ok && match) void create() }}>
-              <div className="input-wrap"><input type="password" aria-label="New passcode" autoComplete="new-password" placeholder="New passcode" value={p1} onChange={(e) => setP1(e.target.value)} /></div>
-              <p className={hint.ok ? 'fine' : 'fine warn-text'}>{hint.text}</p>
-              <div className="input-wrap" style={{ marginTop: 10 }}><input type="password" aria-label="Repeat passcode" autoComplete="new-password" placeholder="Repeat passcode" value={p2} onChange={(e) => setP2(e.target.value)} /></div>
-              {p2 && !match && <p className="fine warn-text">The two passcodes differ.</p>}
-              <div className="notice">
-                <strong>There is no "forgot passcode".</strong> Nothing is stored online, so if the passcode is lost the records cannot be
-                recovered. Keep backups (Profile, Backup).
+          <motion.section key="pass" className="card lock-card setup-card" {...ENTER}>
+            <header className="setup-intro">
+              <div className="setup-wordmark"><Logo />DosageRx</div>
+              <BottleArt />
+              <div>
+                <h1>Create your passcode</h1>
+                <p>It encrypts every patient record on this device.</p>
               </div>
+            </header>
+            <form className="setup-form" onSubmit={(e) => { e.preventDefault(); if (!busy && hint.ok && match) void create() }}>
+              <label htmlFor="setup-pass">New passcode</label>
+              <div className="input-wrap"><input id="setup-pass" type="password" aria-describedby="setup-hint" enterKeyHint="next"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    repeatInput.current?.focus()
+                  }
+                }} autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} /></div>
+              <p id="setup-hint" className="fine">{hint.text}</p>
+              <label htmlFor="setup-repeat">Repeat passcode</label>
+              <div className="input-wrap">
+                <input ref={repeatInput} id="setup-repeat" type="password" enterKeyHint="done" autoComplete="new-password" aria-invalid={!!p2 && !match} aria-describedby={p2 ? 'setup-match' : undefined} value={p2} onChange={(e) => setP2(e.target.value)} />
+                {hint.ok && match && <Check className="setup-check" size={18} aria-hidden />}
+              </div>
+              <p id="setup-match" role="status" className={match ? 'fine ok-text' : 'fine warn-text'}>{p2 && (match ? 'Passcodes match.' : 'The two passcodes differ.')}</p>
+              <aside className="notice setup-notice">
+                <KeyRound size={18} aria-hidden />
+                <div><strong>Keep your passcode safe</strong>
+                Lost passcodes cannot be reset. Keep a backup of your records in Settings.</div>
+              </aside>
               {error && <p className="error-text" role="alert">{error}</p>}
               <motion.button type="submit" className="primary-btn" disabled={!hint.ok || !match || p1.length < MIN_PASSCODE_LENGTH || busy} {...PRESS}>
                 {busy ? 'Encrypting…' : 'Create passcode'}

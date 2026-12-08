@@ -1,9 +1,8 @@
 // Small visuals from the clinic desk: an oral syringe filled to the dose, an mL-tick progress
-// scale (the app's signature detail), a number that counts to its new value, and a tick that
+// scale (the app's signature detail), and a tick that
 // draws itself. All of them honour Reduce Motion (they settle at once, opacity only).
 
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
-import { useEffect } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { EASE } from './common'
 
 /** Oral syringes come in 1, 3, 5 and 10 mL. Larger doses show no syringe. */
@@ -72,22 +71,6 @@ export function TickProgress({ value }: { value: number }) {
       <motion.div className="tick-progress-fill" initial={false} animate={{ scaleX: v }} transition={{ duration: reduce ? 0 : 0.45, ease: EASE }} />
     </div>
   )
-}
-
-/** A number that counts from its last value to the new one (no animation with Reduce Motion). */
-export function CountUp({ value, decimals = 1 }: { value: number; decimals?: number }) {
-  const reduce = useReducedMotion()
-  const mv = useMotionValue(value)
-  const text = useTransform(mv, (x) => {
-    const f = Math.pow(10, decimals)
-    return String(Math.round(x * f) / f)
-  })
-  useEffect(() => {
-    if (reduce) { mv.set(value); return }
-    const c = animate(mv, value, { duration: 0.5, ease: EASE })
-    return () => c.stop()
-  }, [value, reduce, mv])
-  return <motion.span className="count-up">{text}</motion.span>
 }
 
 /** A tick that draws itself, for "saved" and "issued". */

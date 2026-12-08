@@ -21,7 +21,7 @@ import type { RxBook } from '../store/vault'
 import type { CustomMedicineInput } from '../store/customMedicine'
 import { AddMedicineSheet } from './MyMedicines'
 import { EASE, IC, PRESS } from './common'
-import { CountUp, DrawCheck, OralSyringe, TickProgress } from './doseVisuals'
+import { DrawCheck, OralSyringe, TickProgress } from './doseVisuals'
 import { IssuedView } from './RxScreen'
 import { SignaturePad } from './SignaturePad'
 
@@ -426,7 +426,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
           {r ? (
             <div className="big-dose" role="region" aria-label="Dose">
               <div className="big-dose-amount">
-                Give {r.quantity.kind === 'volume' ? <><CountUp value={r.quantity.ml} /> mL</> : doseText}
+                Give {doseText}
               </div>
               <div className="big-dose-freq">{r.frequencyLabel}</div>
               {r.quantity.kind === 'volume' && <OralSyringe ml={r.quantity.ml} />}

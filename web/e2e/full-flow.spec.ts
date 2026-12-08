@@ -88,7 +88,7 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await page.getByRole('button', { name: 'Erase everything…' }).click()
   await page.getByLabel('Type ERASE to confirm').fill('ERASE')
   await page.getByRole('button', { name: 'Erase all DosageRx data' }).click()
-  await expect(page.getByRole('heading', { name: 'Welcome to DosageRx' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Create your passcode' })).toBeVisible()
   const left = await page.evaluate(async () => {
     const names = (await indexedDB.databases()).map((d) => d.name ?? '')
     const counts: Record<string, number> = {}
