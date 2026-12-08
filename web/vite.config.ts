@@ -16,8 +16,8 @@ export default defineConfig({
         name: 'DosageRx',
         short_name: 'DosageRx',
         description: 'Pediatric dose calculator for a licensed physician. Data stays on this device.',
-        theme_color: '#F4F8F7',
-        background_color: '#F4F8F7',
+        theme_color: '#FAFAFA',
+        background_color: '#FAFAFA',
         display: 'standalone',
         orientation: 'portrait',
         // Relative, so it works under a GitHub Pages sub-path (username.github.io/repo/).

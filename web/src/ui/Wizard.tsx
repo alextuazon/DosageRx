@@ -8,8 +8,9 @@
 // with the item (autoConfirm), and only "not for this age"-type blocks and a dose over the
 // maximum are shown, each as one plain line.
 
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { fmt, isLiquid, quantityAmount, unitName, type DrugDataFile } from '../engine'
 import { directions, finalizeCheck, totalWords } from '../rx/rules'
 import type { Draft, Rx } from '../rx/types'
@@ -17,11 +18,32 @@ import { autoConfirm, chooseDrug, chooseRule, emptyState, number, setInput, view
 import { ageFromBirthDate, isValidDate, todayISO } from '../store/age'
 import { latestWeight, patientName, type Doctor, type Patient } from '../store/types'
 import type { RxBook } from '../store/vault'
-import { PRESS } from './common'
+import { EASE, IC, PRESS } from './common'
+import { CountUp, DrawCheck, OralSyringe, TickProgress } from './doseVisuals'
 import { IssuedView } from './RxScreen'
 import { SignaturePad } from './SignaturePad'
 
 // MARK: layout
+
+/** Where the current screen sits in its group of questions (0..1), and whether we came back. */
+const Flow = createContext<{ progress: number | null; back: boolean }>({ progress: null, back: false })
+const PATIENT_STEPS = ['who', 'name', 'birth', 'sex', 'address', 'consent', 'weight']
+const MEDICINE_STEPS = ['drug', 'indication', 'product', 'dose', 'days', 'more']
+const DOCTOR_STEPS = ['name', 'license', 'clinic', 'signature']
+function progressOf(order: string[], step: string) {
+  const i = order.indexOf(step)
+  return i < 0 ? null : (i + 1) / order.length
+}
+/** Remembers the last position, so a screen can slide in from the side it came from. */
+function useBack(pos: number) {
+  const [prev, setPrev] = useState(pos)
+  const [back, setBack] = useState(false)
+  if (pos !== prev) {
+    setPrev(pos)
+    setBack(pos < prev)
+  }
+  return back
+}
 
 function Screen({ phase, title, sub, children, onBack, next, nextLabel = 'Next', canNext = true, busy }: {
   phase?: string
@@ -35,13 +57,16 @@ function Screen({ phase, title, sub, children, onBack, next, nextLabel = 'Next',
   busy?: boolean
 }) {
   const reduce = useReducedMotion()
+  const flow = useContext(Flow)
+  const dx = reduce ? 0 : flow.back ? -16 : 16
   return (
-    <motion.main key={title} className="wiz" initial={{ opacity: 0, x: reduce ? 0 : 24 }} animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
+    <motion.main key={title} className="wiz" initial={{ opacity: 0, x: dx }} animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -dx / 2, transition: { duration: 0.12, ease: EASE } }} transition={{ duration: 0.3, ease: EASE }}>
       <div className="wiz-top">
-        {onBack ? <button type="button" className="text-btn" onClick={onBack}>‹ Back</button> : <span />}
+        {onBack ? <button type="button" className="text-btn back-btn" onClick={onBack}><ChevronLeft {...IC} />Back</button> : <span />}
         {phase && <span className="wiz-phase">{phase}</span>}
       </div>
+      {flow.progress != null && <TickProgress value={flow.progress} />}
       <h1 className="wiz-q">{title}</h1>
       {sub && <p className="wiz-sub">{sub}</p>}
       <div className="wiz-body">{children}</div>
@@ -77,7 +102,7 @@ function Choice({ label, sub, onClick, pressed }: { label: string; sub?: string;
         <span className="wiz-choice-label">{label}</span>
         {sub && <span className="sub">{sub}</span>}
       </span>
-      <span className="chev" aria-hidden>›</span>
+      <ChevronRight className="chev" {...IC} />
     </motion.button>
   )
 }
@@ -89,6 +114,7 @@ export { doctorReady }
 
 export function DoctorSetup({ doctor, onSave, onSkip }: { doctor: Doctor | null; onSave: (d: Doctor) => Promise<void>; onSkip: () => void }) {
   const [step, setStep] = useState<'name' | 'license' | 'clinic' | 'signature'>('name')
+  const docBack = useBack(DOCTOR_STEPS.indexOf(step))
   const [d, setD] = useState<Doctor>(() => doctor ?? {
     fullName: '', credentials: 'MD', prcLicenseNo: '', ptrNo: '', s2LicenseNo: '', clinicName: '', clinicAddress: '', contact: '', signaturePng: null,
     updatedAt: new Date().toISOString(),
@@ -98,6 +124,7 @@ export function DoctorSetup({ doctor, onSave, onSkip }: { doctor: Doctor | null;
   const phase = 'Your details (printed on prescriptions)'
   const skip = <button type="button" className="text-btn wiz-skip" onClick={onSkip}>Do this later</button>
   return (
+    <Flow.Provider value={{ progress: progressOf(DOCTOR_STEPS, step), back: docBack }}>
     <AnimatePresence mode="wait">
       {step === 'name' && (
         <Screen phase={phase} title="What is your name?" next={() => setStep('license')} canNext={!!d.fullName.trim()}>
@@ -128,6 +155,7 @@ export function DoctorSetup({ doctor, onSave, onSkip }: { doctor: Doctor | null;
         </Screen>
       )}
     </AnimatePresence>
+    </Flow.Provider>
   )
 }
 
@@ -152,6 +180,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
   const today = todayISO()
   const [steps, setSteps] = useState<Step[]>([startPatient ? startAt : 'who'])
   const step = steps[steps.length - 1]
+  const cameBack = useBack(steps.length)
   const go = (s: Step) => { setSteps((x) => [...x, s]); window.scrollTo({ top: 0 }) }
   const back = () => (steps.length > 1 ? setSteps((x) => x.slice(0, -1)) : onExit())
   const [patient, setPatient] = useState<Patient | null>(startPatient)
@@ -287,15 +316,17 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
     setSteps(['drug'])
   }
 
+  const flow = { progress: progressOf(PATIENT_STEPS.includes(step) ? PATIENT_STEPS : MEDICINE_STEPS, step), back: cameBack }
   return (
+    <Flow.Provider value={flow}>
     <AnimatePresence mode="wait">
       {step === 'who' && (
         <Screen phase={P} title="Who is the patient?" onBack={back}>
-          <motion.button type="button" className="primary-btn" onClick={() => go('name')} {...PRESS}>+ New patient</motion.button>
+          <motion.button type="button" className="primary-btn" onClick={() => go('name')} {...PRESS}><Plus {...IC} />New patient</motion.button>
           {patients.length > 0 && (
             <>
               <div className="input-wrap" style={{ marginTop: 16 }}>
-                <input aria-label="Search patients" placeholder="Or search saved patients" value={query} onChange={(e) => setQuery(e.target.value)} />
+                <input aria-label="Search patients" placeholder="Search saved patients" value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
               <div className="options" style={{ marginTop: 10 }}>
                 {shownPatients.map((p) => {
@@ -354,7 +385,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
       {step === 'drug' && (
         <Screen phase={M} title="Which medicine?" onBack={back}>
           <div className="input-wrap">
-            <input aria-label="Search medicines" placeholder="Search generic or brand name" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input aria-label="Search medicines" placeholder="Search medicines" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="options" style={{ marginTop: 10 }}>
             {view(data, setInput(calc, 'query', query)).hits.map((h) => (
@@ -385,8 +416,11 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
           next={r ? confirmAndGo : undefined} nextLabel="Use this dose">
           {r ? (
             <div className="big-dose" role="region" aria-label="Dose">
-              <div className="big-dose-amount">Give {doseText}</div>
+              <div className="big-dose-amount">
+                Give {r.quantity.kind === 'volume' ? <><CountUp value={r.quantity.ml} /> mL</> : doseText}
+              </div>
               <div className="big-dose-freq">{r.frequencyLabel}</div>
+              {r.quantity.kind === 'volume' && <OralSyringe ml={r.quantity.ml} />}
               <div className="fine">{fmt(r.deliveredMgPerDose)} mg per dose · {weightText} kg</div>
             </div>
           ) : (
@@ -435,6 +469,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
         </Screen>
       )}
     </AnimatePresence>
+    </Flow.Provider>
   )
 }
 
@@ -476,7 +511,7 @@ export function Review({ data, patient, drafts, doctor, book, onRemoveItem, onFi
 
   return (
     <main className="wiz">
-      <div className="wiz-top"><button type="button" className="text-btn" onClick={onHome}>‹ Home</button><span className="wiz-phase">Prescription</span></div>
+      <div className="wiz-top"><button type="button" className="text-btn back-btn" onClick={onHome}><ChevronLeft {...IC} />Home</button><span className="wiz-phase">Prescription</span></div>
       <h1 className="wiz-q">{patient ? patientName(patient) : 'Prescription'}</h1>
       {drafts.map((d, n) => {
         const check = finalizeCheck(data, d, doctor, patient, today)
@@ -509,13 +544,14 @@ export function Review({ data, patient, drafts, doctor, book, onRemoveItem, onFi
         )
       })}
       {issuedRxs.map((rx) => (
-        <section key={rx.id} className="card" aria-label={`Rx ${rx.serial}`}>
-          <h2 className="card-title">Rx {rx.serial}</h2>
+        <motion.section key={rx.id} className="card" aria-label={`Rx ${rx.serial}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: EASE }}>
+          <h2 className="card-title issued-title"><DrawCheck />Rx {rx.serial} issued</h2>
           <IssuedView rx={rx} data={data} voided={voids.get(rx.id) ?? null} logHash={hashFor.get(rx.id) ?? null} onVoid={(reason) => onVoid(rx.id, reason)} />
-        </section>
+        </motion.section>
       ))}
       <div className="wiz-actions">
-        {drafts.length > 0 && <motion.button type="button" className="secondary-btn" onClick={onAddMore} {...PRESS}>+ Add another medicine</motion.button>}
+        {drafts.length > 0 && <motion.button type="button" className="secondary-btn" onClick={onAddMore} {...PRESS}><Plus {...IC} />Add another medicine</motion.button>}
         {drafts.length === 0 && <motion.button type="button" className="primary-btn" onClick={onHome} {...PRESS}>Done</motion.button>}
       </div>
     </main>

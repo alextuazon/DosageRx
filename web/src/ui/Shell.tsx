@@ -6,6 +6,7 @@
 // Locking drops the key and every decrypted object, and resets the calculator, because the
 // selected patient's name and weight are personal data too.
 
+import { Lock } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type DrugDataFile } from '../engine'
@@ -237,7 +238,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
           <div className="spacer" />
           {titles[screen] && <span className="topbar-title">{titles[screen]}</span>}
           <motion.button type="button" className="icon-btn" aria-label="Lock now" onClick={lock} {...PRESS}>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <Lock size={20} strokeWidth={1.5} aria-hidden />
           </motion.button>
         </div>
       </header>
@@ -293,7 +294,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
               onWiped={() => void onWiped()} />
           )}
           {screen === 'settings' && (
-            <div className="stack" style={{ paddingTop: 0 }}>
+            <div className="stack">
               <RefDataCard vault={vault} base={base} merged={data} overlay={overlay} issues={merged.issues} doctorName={doctor?.fullName ?? ''}
                 onChange={async (o) => {
                   // Refuse a change that would not pass the data check, before it is stored.

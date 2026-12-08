@@ -1,11 +1,12 @@
 // Patient list and the add/edit form. Saving needs recorded consent (RA 10173).
+import { ChevronRight, Plus } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { fmt, type DrugDataFile } from '../engine'
 import { ageFromBirthDate, isValidDate, todayISO } from '../store/age'
 import type { Rx } from '../rx/types'
 import { latestWeight, patientName, type Doctor, type Patient } from '../store/types'
-import { ENTER, PRESS, Segmented, Sheet, SPRING, TextField, TypeToConfirm } from './common'
+import { ENTER, IC, PRESS, Segmented, Sheet, SPRING, TextField, TypeToConfirm } from './common'
 import { shareOrDownload } from './share'
 
 export function ageLabel(birthDate: string): string {
@@ -69,7 +70,7 @@ export function PatientsScreen({ patients, rxs = [], voided = new Set<string>(),
       <section className="card">
         <div className="card-title-row">
           <h2 className="card-title" style={{ margin: 0 }}>Patients</h2>
-          <motion.button type="button" className="chip-btn" onClick={() => setEditing('new')} {...PRESS}>+ Add patient</motion.button>
+          <motion.button type="button" className="chip-btn" onClick={() => setEditing('new')} {...PRESS}><Plus {...IC} />Add patient</motion.button>
         </div>
         <div className="input-wrap" style={{ marginTop: 12 }}>
           <input aria-label="Search patients" placeholder="Search by name" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -86,7 +87,7 @@ export function PatientsScreen({ patients, rxs = [], voided = new Set<string>(),
                     <div style={{ fontWeight: 600 }}>{patientName(p)}</div>
                     <div className="sub">{ageLabel(p.birthDate)} · {p.sex}{w ? ` · ${fmt(w.kg)} kg (${w.date})` : ''}</div>
                   </span>
-                  <span className="chev" aria-hidden>›</span>
+                  <ChevronRight className="chev" {...IC} />
                 </motion.button>
               )
             })}

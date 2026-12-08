@@ -1,4 +1,5 @@
 // Doctor profile (for prescriptions), security, backup and erase.
+import { DrawCheck } from './doseVisuals'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { emptyDoctor, type Doctor } from '../store/types'
@@ -57,7 +58,7 @@ function DoctorCard({ doctor, onSave }: { doctor: Doctor | null; onSave: (d: Doc
         <motion.button type="submit" className="primary-btn" disabled={busy} {...PRESS}>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span key={saved ? 's' : 'n'} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} style={{ display: 'inline-block' }}>
-              {busy ? 'Saving…' : saved ? 'Saved ✓' : 'Save profile'}
+              {busy ? 'Saving…' : saved ? <><DrawCheck />Saved</> : 'Save profile'}
             </motion.span>
           </AnimatePresence>
         </motion.button>

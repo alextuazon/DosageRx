@@ -2,12 +2,17 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
-export const PRESS = { whileTap: { scale: 0.97 }, transition: { type: 'spring', stiffness: 500, damping: 30 } } as const
-export const SPRING = { type: 'spring', stiffness: 500, damping: 38 } as const
+/** One easing curve and a few durations for the whole app. */
+export const EASE = [0.22, 1, 0.36, 1] as const
+/** Line icons: one size, one stroke (lucide). */
+export const IC = { size: 18, strokeWidth: 1.5, 'aria-hidden': true } as const
+/** Press: a tiny scale down, no bounce. */
+export const PRESS = { whileTap: { scale: 0.97 }, transition: { duration: 0.12, ease: EASE } } as const
+export const SPRING = { duration: 0.3, ease: EASE } as const
 export const ENTER = {
-  initial: { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] } },
-  exit: { opacity: 0, y: -6, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } },
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.32, ease: EASE } },
+  exit: { opacity: 0, y: -4, transition: { duration: 0.14, ease: EASE } },
 } as const
 
 export function TextField({ label, value, onChange, type = 'text', placeholder, autoComplete = 'off', wide, invalid, inputMode, hint }: {

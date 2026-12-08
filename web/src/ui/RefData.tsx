@@ -2,6 +2,7 @@
 // items one at a time, or overrides a value with a number they type plus its source and reason.
 // Every action asks for the passcode again. There is deliberately no "verify all".
 
+import { ChevronLeft } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { fmt, type DrugDataFile } from '../engine'
@@ -19,7 +20,7 @@ import {
   type RefItem,
 } from '../store/overlay'
 import type { Vault } from '../store/vault'
-import { ENTER, PasscodeSheet, PRESS, Sheet } from './common'
+import { ENTER, IC, PasscodeSheet, PRESS, Sheet } from './common'
 
 const STATUS = {
   verified: { text: 'Verified', cls: 'ok' },
@@ -128,7 +129,7 @@ function RefDetail({ it, baseItem, overlay, vault, doctorName, onChange, onBack 
 
   return (
     <div className="ref-detail">
-      <button type="button" className="text-btn" onClick={onBack}>‹ All items</button>
+      <button type="button" className="text-btn" onClick={onBack}><ChevronLeft {...IC} />All items</button>
       <h3 className="ref-title">{it.label}</h3>
       <span className={`badge ${STATUS[status].cls}`}>{STATUS[status].text}</span>
       {overlay.verifications[it.key] && (

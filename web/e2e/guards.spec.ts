@@ -24,7 +24,7 @@ test('all medicines for one patient, antibiotics included, go on one prescriptio
   await expect(page.getByRole('button', { name: 'Finalize prescription' })).toHaveCount(1)
   await expect(page.getByRole('main')).toContainText('Amoxicillin')
   await expect(page.getByRole('main')).toContainText('Paracetamol')
-  await page.getByRole('button', { name: '+ Add another medicine' }).click()
+  await page.getByRole('button', { name: 'Add another medicine' }).click()
   await page.getByLabel('Search medicines').fill('Paracetamol')
   await page.getByRole('button', { name: /^Paracetamol/ }).first().click()
   await page.getByRole('button', { name: PARACETAMOL.product }).click()

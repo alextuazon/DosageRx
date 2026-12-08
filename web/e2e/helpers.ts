@@ -47,7 +47,7 @@ export async function completeDoctorSetup(page: Page) {
   await expect(page.getByRole('button', { name: 'New prescription' })).toBeVisible()
 }
 
-export const home = (page: Page) => page.getByRole('button', { name: 'Home', exact: true }).click()
+export const home = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Home', exact: true }).click()
 export const openFromHome = (page: Page, link: 'Patients' | 'Issued prescriptions' | 'Settings') =>
   page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: new RegExp(`^${link}\\b`) }).click()
 /** Go to Home, then to one of its links. */
@@ -63,7 +63,7 @@ export const ANA: NewPatient = { last: 'Santos', first: 'Ana', birth: '2021-06-1
 export async function newPatientViaWizard(page: Page, p: NewPatient = ANA) {
   const next = () => page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'New prescription' }).click()
-  await page.getByRole('button', { name: '+ New patient' }).click()
+  await page.getByRole('button', { name: 'New patient' }).click()
   await page.getByLabel('First name').fill(p.first)
   await page.getByLabel('Last name').fill(p.last)
   await next()

@@ -81,5 +81,14 @@ data and the Face ID passkey behind on the old one.
 - The PDF stays marked DRAFT until the reference values are verified (Settings → Reference data).
 - A medicine that is half-way through its questions is not saved. Each medicine is saved as a draft when it is added.
 - Prescription records are hashed as stored. Reading a record must not add or drop fields (no zod `.default()` in `RxSchema`), or older prescriptions would look changed.
-- Home: greeting with the date, a large "New prescription" card with a small bottle-and-syringe picture, unfinished drafts, a menu (Patients, Issued prescriptions, Settings, each with a count), and the last three prescriptions.
+- Home: the doctor's name small, the date as the title, a large "New prescription" card with a small bottle-and-syringe picture, unfinished drafts, a menu (Patients, Issued prescriptions, Settings, each with a count), and the last three prescriptions.
 - Prescription layout (PDF and screen): label-and-line patient fields (Name | Date, Address | Age, Sex, Weight), a large Rx mark with the medicines numbered beside it, each with "Sig:" and "Dispense:" lines, and a light diagonal watermark of patient, date and Rx number.
+
+## Look and motion (2026-12-08)
+
+- Colour: one forest-green accent (`#1f4d3b`) on neutral greys (`#fafafa` page, white cards, `#f4f4f5` fields). Tokens are at the top of `src/styles.css`. Icons and `theme_color` use the same green.
+- Type: Figtree for the interface, Newsreader for questions, the date and the dose. Both are bundled with `@fontsource` and precached, so they work offline. Weights stay at 400–600.
+- Icons: `lucide-react`, 18 px, stroke 1.5 (`IC` in `src/ui/common.tsx`).
+- Dose screen: an oral syringe (1, 3, 5 or 10 mL) fills to the dose and the mL number counts up (`src/ui/doseVisuals.tsx`). No syringe above 10 mL.
+- Wizard progress is a strip of mL ticks under the top row. It is the only place that detail is used.
+- Motion: one easing curve (`EASE`), 0.97 press, 8 px rise for entrances, 16 px screen slides that follow the direction (back slides the other way). An issued prescription rises in with a tick that draws itself. All motion honours Reduce Motion (opacity only, or none).
