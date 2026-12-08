@@ -22,6 +22,13 @@ async function sharePdf(rx: Rx, data: DrugDataFile, voided: Void | null, logHash
   return shareOrDownload(bytes, pdfFileName(rx), `Prescription ${rx.serial}`)
 }
 
+/** Draws the prescription as a PNG (same layout as the PDF) for Save Image to Photos. */
+async function savePhoto(rx: Rx, data: DrugDataFile, voided: Void | null, logHash: string | null): Promise<string> {
+  const { rxPng, rxImageName } = await import('../rx/rxImage')
+  const png = await rxPng(rx, { data, voided, logHash })
+  return shareOrDownload(png, rxImageName(rx), `Prescription ${rx.serial}`, 'image/png')
+}
+
 export function RxScreen({ data, drafts, book, doctor, patients, onSaveDraft, onDeleteDraft, onFinalize, onVoid, onGoProfile }: {
   data: DrugDataFile
   drafts: Draft[]
@@ -233,17 +240,17 @@ export function IssuedView({ rx, data, voided, logHash, onVoid }: {
   rx: Rx; data: DrugDataFile; voided: Void | null; logHash: string | null; onVoid: (reason: string) => Promise<void>
 }) {
   const qr = useMemo(() => qrDataUrl(qrMatrix(qrText(rx, logHash))), [rx, logHash])
-  const [busy, setBusy] = useState(false)
   const [shareMsg, setShareMsg] = useState<string | null>(null)
-  const share = async () => {
-    setBusy(true)
+  const [busy, setBusy] = useState<'pdf' | 'photo' | null>(null)
+  const run = async (kind: 'pdf' | 'photo') => {
+    setBusy(kind)
     setShareMsg(null)
     try {
-      setShareMsg(await sharePdf(rx, data, voided, logHash))
+      setShareMsg(await (kind === 'pdf' ? sharePdf : savePhoto)(rx, data, voided, logHash))
     } catch (e) {
-      setShareMsg(`Could not make the PDF: ${e instanceof Error ? e.message : String(e)}`)
+      setShareMsg(`Could not make the ${kind === 'pdf' ? 'PDF' : 'photo'}: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
   const [voiding, setVoiding] = useState(false)
@@ -253,10 +260,12 @@ export function IssuedView({ rx, data, voided, logHash, onVoid }: {
     <div>
       <div className="rx-doc-wrap"><RxDocument rx={rx} data={data} voided={voided} logHash={logHash} qr={qr} /></div>
       <div className="btn-row">
-        <motion.button type="button" className="primary-btn" disabled={busy} onClick={() => void share()} {...PRESS}>
-          {busy ? 'Making PDF…' : voided ? 'Share PDF (marked VOID)' : 'Share PDF'}
+        <motion.button type="button" className="primary-btn" disabled={busy != null} onClick={() => void run('photo')} {...PRESS}>
+          {busy === 'photo' ? 'Making photo…' : voided ? 'Save photo (marked VOID)' : 'Save photo'}
         </motion.button>
-        <motion.button type="button" className="secondary-btn" onClick={() => window.print()} {...PRESS}>Print</motion.button>
+        <motion.button type="button" className="secondary-btn" disabled={busy != null} onClick={() => void run('pdf')} {...PRESS}>
+          {busy === 'pdf' ? 'Making PDF…' : 'Share PDF'}
+        </motion.button>
       </div>
       {shareMsg && <p className="fine">{shareMsg}</p>}
       {rx.usedUnverifiedData && !voided && <p className="fine">Marked DRAFT until the dose values are checked (Settings → Reference data).</p>}

@@ -5,6 +5,7 @@ import type { Rx, RxItem } from './types'
 import { RxSchema } from './types'
 import { pdfFileName, pdfSafe, rxPdf } from './pdf'
 import { qrMatrix, qrPixels, qrSvg, qrText } from './qr'
+import { drawRx, type Surface } from './rxLayout'
 
 const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 
@@ -98,5 +99,24 @@ describe('patient record PDF (M8)', () => {
     const many = Array.from({ length: 40 }, (_, i) => ({ ...rx, id: `r${i}`, serial: `2026-${String(i).padStart(6, '0')}` }))
     const doc = await PDFDocument.load(await patientPdf(patient, many, { today: '2026-12-08' }))
     expect(doc.getPageCount()).toBeGreaterThan(1)
+  })
+})
+
+describe('shared prescription layout (PDF and photo)', () => {
+  it('draws the doctor, patient, Sig, Dispense and Rx number on one page', async () => {
+    const texts: string[] = []
+    let pages = 0
+    const s: Surface = {
+      W: 419.53, H: 595.28,
+      width: (t, size) => t.length * size * 0.5,
+      newPage: () => { pages++ },
+      text: (t) => { texts.push(t) },
+      line: () => {}, rect: () => {},
+      image: async () => null,
+    }
+    await drawRx(s, rx, { logHash: LOG })
+    const all = texts.join('\n')
+    expect(pages).toBe(1)
+    for (const want of ['Maria Test Yee, MD', 'SANTO NI\u00d1O, Jos\u00e9', 'Sig:', 'Dispense:', 'Rx No. 2026-000001', 'DRAFT']) expect(all).toContain(want)
   })
 })

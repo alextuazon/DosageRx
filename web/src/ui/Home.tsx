@@ -2,6 +2,7 @@
 // and the last few prescriptions. Counts only; no warnings.
 
 import { ArrowRight, ChevronRight, FileText, Lock, PenLine, Settings, Users } from 'lucide-react'
+import { greeting } from './greeting'
 import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import type { Draft, Rx } from '../rx/types'
@@ -28,7 +29,6 @@ export function Home({ doctor, drafts, patients, rxs, voided, onNew, onContinue,
 }) {
   const now = new Date()
   const reduce = useReducedMotion()
-  const who = doctor?.fullName?.trim() ? `${doctor.fullName.trim()}${doctor.credentials ? `, ${doctor.credentials}` : ''}` : null
   // One entrance on load: sections fade and rise a few pixels, 50 ms apart (opacity only with Reduce Motion).
   let order = 0
   const enter = () => ({
@@ -44,8 +44,8 @@ export function Home({ doctor, drafts, patients, rxs, voided, onNew, onContinue,
   return (
     <main className="wiz home">
       <motion.div {...enter()}>
-        {who && <p className="home-who">{who}</p>}
-        <h1 className="wiz-q home-title">{now.toLocaleDateString('en-PH', { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
+        <p className="home-who">{now.toLocaleDateString('en-PH', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <h1 className="wiz-q home-title">{greeting(now, doctor?.fullName)}</h1>
       </motion.div>
 
       <motion.button type="button" className="home-hero" onClick={onNew} {...enter()} whileTap={PRESS.whileTap}>

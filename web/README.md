@@ -44,10 +44,11 @@ data and the Face ID passkey behind on the old one.
 - Finalize and void write the record and a hash-chained log entry in one IndexedDB transaction. The log is tamper-evident, not tamper-proof: someone with the passcode could rebuild it. The short log hash printed on each prescription anchors paper copies.
 - Backups include drafts, prescriptions, voids and the log; restoring an older backup asks for typed confirmation.
 
-## PDF, print, QR (M6)
+## Photo, PDF, QR (M6)
 
+- "Save photo" (the main button) draws the prescription as a PNG on the phone (`src/rx/rxImage.ts`, canvas at 3x A5, about 1259 x 1786 px) and opens the share sheet, where iOS offers "Save Image" to Photos; falls back to a download. File name `Rx-<serial>.png`. The photo and the PDF use one layout (`src/rx/rxLayout.ts`, `drawRx` on a drawing surface), so they always match.
 - "Share PDF" builds an A5 PDF on the phone (pdf-lib, lazy-loaded, precached) and opens the share sheet; falls back to a download. File name `Rx-<serial>.pdf`, no patient name in metadata.
-- "Print" uses the browser's print with print-only styles. Printing from an iOS Home Screen app is unreliable, so Share PDF is the main path.
+- There is no Print button (2026-12-08: nobody prints). The browser's own print still uses the print-only styles.
 - QR is text only: Rx number, verification code, issue date, validity, clinic number, log hash. No URL, no patient data.
 - DRAFT watermark while any value it used is not physician-verified; VOID replaces it once voided.
 
@@ -67,6 +68,7 @@ data and the Face ID passkey behind on the old one.
 - Patient sheet → "Export record (PDF)": the child's details, consent, weight history and prescriptions, for the parent or guardian (RA 10173 right of access). File name `Patient-record-<date>.pdf`, no name in the file name or properties.
 - Deleting a patient keeps their issued prescriptions (medical record); the profile, weights and drafts go.
 - Erase removes the whole database. The Face ID passkey stays in iCloud Keychain (Passwords app); a web page cannot delete it.
+- `e2e/my-medicine.spec.ts`: the doctor adds their own medicine from the medicine search, it calculates and goes on a prescription, a dangerous drug name is refused, and removing it in Settings leaves the issued prescription alone. `full-flow` also saves the photo and checks its size.
 - Not covered by these tests: the iOS share sheet, printing, Face ID, and how long iOS keeps the storage.
 
 ## Simpler flow (redesign, 2026-12-08)
@@ -81,7 +83,7 @@ data and the Face ID passkey behind on the old one.
 - The PDF stays marked DRAFT until the reference values are verified (Settings → Reference data).
 - A medicine that is half-way through its questions is not saved. Each medicine is saved as a draft when it is added.
 - Prescription records are hashed as stored. Reading a record must not add or drop fields (no zod `.default()` in `RxSchema`), or older prescriptions would look changed.
-- Home: the doctor's name small, the date as the title, a large "New prescription" card with a small bottle-and-syringe picture, unfinished drafts, a menu (Patients, Issued prescriptions, Settings, each with a count), and the last three prescriptions.
+- Home: the date small, a greeting as the title ("Good morning, Dr. <name>"; morning 5–12, afternoon 12–18, evening otherwise; `src/ui/greeting.ts`), a large "New prescription" card with a small bottle-and-syringe picture, unfinished drafts, a menu (Patients, Issued prescriptions, Settings, each with a count), and the last three prescriptions.
 - Prescription layout (PDF and screen): label-and-line patient fields (Name | Date, Address | Age, Sex, Weight), a large Rx mark with the medicines numbered beside it, each with "Sig:" and "Dispense:" lines, and a light diagonal watermark of patient, date and Rx number.
 
 ## Look and motion (2026-12-08)
@@ -92,3 +94,10 @@ data and the Face ID passkey behind on the old one.
 - Dose screen: an oral syringe (1, 3, 5 or 10 mL) fills to the dose and the mL number counts up (`src/ui/doseVisuals.tsx`). No syringe above 10 mL.
 - Wizard progress is a strip of mL ticks under the top row. It is the only place that detail is used.
 - Motion: one easing curve (`EASE`), 0.97 press, 8 px rise for entrances, 16 px screen slides that follow the direction (back slides the other way). An issued prescription rises in with a tick that draws itself. All motion honours Reduce Motion (opacity only, or none).
+
+## The doctor's own medicines (2026-12-08)
+
+- "Add your own medicine" under the medicine search, or Settings → Your medicines. The doctor types every value: generic name, brands, antibiotic or not, liquid/tablet/capsule and strength, mg/kg per dose or per day, how often (4, 6, 8, 12 h or daily), and optional most per dose, most per day and usual days. Nothing is pre-filled.
+- Saved as a normal drug, product and dose rule (`src/store/customMedicine.ts`) in the overlay, encrypted in the vault and in backups. They pass the same data check, are marked verified by the doctor who entered them, and carry TODOs for the values not asked (renal clearance, FDA registration, age limits, missing maximums).
+- Dangerous drugs (RA 9165) are refused by name (`DANGEROUS` list, matched by word in the generic and brand names), and the doctor must tick "This is not a dangerous drug under RA 9165".
+- Removing one changes no draft or issued prescription: each prescription line keeps its own copy of the medicine, strength and dose.

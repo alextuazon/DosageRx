@@ -18,6 +18,8 @@ import { autoConfirm, chooseDrug, chooseRule, emptyState, number, setInput, view
 import { ageFromBirthDate, isValidDate, todayISO } from '../store/age'
 import { latestWeight, patientName, type Doctor, type Patient } from '../store/types'
 import type { RxBook } from '../store/vault'
+import type { CustomMedicineInput } from '../store/customMedicine'
+import { AddMedicineSheet } from './MyMedicines'
 import { EASE, IC, PRESS } from './common'
 import { CountUp, DrawCheck, OralSyringe, TickProgress } from './doseVisuals'
 import { IssuedView } from './RxScreen'
@@ -166,7 +168,7 @@ type NewPatient = { lastName: string; firstName: string; middleName: string; bir
 
 export type AddOutcome = { ok: true; note: string | null } | { ok: false; message: string }
 
-export function Wizard({ data, patients, startPatient, startAt, onSavePatient, onAdd, onReview, onExit }: {
+export function Wizard({ data, patients, startPatient, startAt, onSavePatient, onAdd, onAddMedicine, onReview, onExit }: {
   data: DrugDataFile
   patients: Patient[]
   /** A known patient: skip the patient questions and start at their weight or at the medicine. */
@@ -174,6 +176,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
   startAt: 'weight' | 'drug'
   onSavePatient: (p: Patient) => Promise<void>
   onAdd: (p: Patient, s: ScreenState, days: number) => Promise<AddOutcome>
+  onAddMedicine: (i: CustomMedicineInput) => Promise<void>
   onReview: (patientId: string) => void
   onExit: () => void
 }) {
@@ -186,6 +189,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
   const [patient, setPatient] = useState<Patient | null>(startPatient)
   const [np, setNp] = useState<NewPatient>({ lastName: '', firstName: '', middleName: '', birthDate: '', sex: null, address: '' })
   const [query, setQuery] = useState('')
+  const [addingMed, setAddingMed] = useState(false)
   const [weightText, setWeightText] = useState(() => (startPatient && latestWeight(startPatient) ? fmt(latestWeight(startPatient)!.kg) : ''))
   const [calc, setCalc] = useState<ScreenState>(() => (startPatient ? withPatient(data, emptyState, startPatient, today) : emptyState))
   const [changing, setChanging] = useState(false)
@@ -389,9 +393,13 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
           </div>
           <div className="options" style={{ marginTop: 10 }}>
             {view(data, setInput(calc, 'query', query)).hits.map((h) => (
-              <Choice key={h.drug.id} label={h.drug.genericName} sub={h.drug.brandNames.slice(0, 3).join(', ') || undefined} onClick={() => pickDrug(h.drug.id)} />
+              <Choice key={h.drug.id} label={h.drug.genericName}
+                sub={[h.drug.drugClass === 'Your medicine' ? 'Your medicine' : '', h.drug.brandNames.slice(0, 3).join(', ')].filter(Boolean).join(' · ') || undefined}
+                onClick={() => pickDrug(h.drug.id)} />
             ))}
           </div>
+          <motion.button type="button" className="text-btn add-med-btn" onClick={() => setAddingMed(true)} {...PRESS}><Plus {...IC} />Add your own medicine</motion.button>
+          <AddMedicineSheet open={addingMed} onClose={() => setAddingMed(false)} onSave={onAddMedicine} />
         </Screen>
       )}
       {step === 'indication' && (

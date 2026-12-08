@@ -1,6 +1,7 @@
 // The whole life of a prescription on one phone, then moving it to a "new phone":
 // passcode → profile + signature → patient → dose → add to Rx → finalize → PDF → void →
 // backup → erase everything → new passcode → restore → the same log, intact.
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import {
   addPreset, AMOXICILLIN, closeSheet, completeDoctorSetup, createVault, finalizeFirst, finishToReview, goTo, newPatientViaWizard, noShareSheet,
@@ -49,6 +50,16 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   expect(ys.length).toBeGreaterThan(10)
   expect(Math.min(...ys)).toBeGreaterThanOrEqual(20) // the footer lines stay on the page
   expect(Math.max(...ys)).toBeLessThanOrEqual(page0.getHeight() - 20)
+
+  // Save photo (download path in a desktop browser): one A5 page as a PNG at 3x
+  const [img] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'Save photo' }).click()])
+  expect(img.suggestedFilename()).toBe('Rx-2026-000001.png')
+  await img.saveAs(info.outputPath('rx.png'))
+  const png = readFileSync(info.outputPath('rx.png'))
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  expect(png.readUInt32BE(16)).toBe(1259) // width
+  expect(png.readUInt32BE(20)).toBe(1786) // height
+  expect(png.length).toBeGreaterThan(40_000) // not a blank page
 
   // Void
   await sheet.getByRole('button', { name: 'Void this prescription…' }).click()

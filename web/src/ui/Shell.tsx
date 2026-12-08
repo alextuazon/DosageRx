@@ -15,7 +15,9 @@ import type { Draft, Rx } from '../rx/types'
 import { view, type ScreenState } from '../screen/state'
 import { todayISO } from '../store/age'
 import type { Doctor, Patient } from '../store/types'
-import { applyOverlay, type Overlay } from '../store/overlay'
+import { addCustomMedicine, applyOverlay, emptyOverlay, removeCustomMedicine, type Overlay } from '../store/overlay'
+import { buildCustomMedicine, type CustomMedicineInput } from '../store/customMedicine'
+import { MyMedicinesCard } from './MyMedicines'
 import { Vault, type RxBook } from '../store/vault'
 import { PRESS } from './common'
 import { InstallGate, isIOS, isStandalone, Setup, Unlock } from './Lock'
@@ -52,6 +54,27 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
   // Bundled data with the doctor's verifications and overrides (M7). Falls back to the
   // bundled data if the merge does not validate.
   const merged = useMemo(() => applyOverlay(base, overlay), [base, overlay])
+
+  // The doctor's own medicines live in the overlay; a change that would fail the data check is
+  // refused before it is stored.
+  const storeOverlay = async (o: Overlay) => {
+    const check = applyOverlay(base, o)
+    if (check.issues.length) throw new Error(`Not saved: ${check.issues[0]}`)
+    if (!vault) throw new Error('DosageRx is locked.')
+    await vault.putOverlay(o)
+    setOverlay(o)
+  }
+  const addMedicine = async (i: CustomMedicineInput) => {
+    const by = doctor?.fullName?.trim() || 'the doctor'
+    const now = new Date()
+    const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 5)
+    const m = buildCustomMedicine(i, by, todayISO(), rand)
+    await storeOverlay(addCustomMedicine(overlay ?? emptyOverlay(), m, by, now.toISOString()))
+  }
+  const removeMedicine = async (drugId: string) => {
+    if (!overlay) return
+    await storeOverlay(removeCustomMedicine(overlay, drugId, doctor?.fullName?.trim() || 'the doctor', new Date().toISOString()))
+  }
   const data = merged.data
 
   const openVault = useCallback(async () => {
@@ -251,7 +274,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
           )}
           {screen === 'wizard' && (
             <Wizard key={wizKey} data={data} patients={patients} startPatient={startPatient} startAt={wizStart?.at ?? 'weight'}
-              onSavePatient={savePatient} onAdd={addItem} onExit={() => go('home')}
+              onSavePatient={savePatient} onAdd={addItem} onAddMedicine={addMedicine} onExit={() => go('home')}
               onReview={(id) => { setReviewId(id); go('review') }} />
           )}
           {screen === 'review' && (
@@ -295,14 +318,9 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
           )}
           {screen === 'settings' && (
             <div className="stack">
+              <MyMedicinesCard data={data} ids={(overlay?.custom?.drugs ?? []).map((d) => d.id)} onAdd={addMedicine} onRemove={removeMedicine} />
               <RefDataCard vault={vault} base={base} merged={data} overlay={overlay} issues={merged.issues} doctorName={doctor?.fullName ?? ''}
-                onChange={async (o) => {
-                  // Refuse a change that would not pass the data check, before it is stored.
-                  const check = applyOverlay(base, o)
-                  if (check.issues.length) throw new Error(`Not saved: ${check.issues[0]}`)
-                  await vault.putOverlay(o)
-                  setOverlay(o)
-                }} />
+                onChange={storeOverlay} />
             </div>
           )}
         </motion.div>

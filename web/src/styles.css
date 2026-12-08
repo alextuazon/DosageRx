@@ -523,3 +523,19 @@ input { font: inherit; }
 .issued-title { color: var(--ok); }
 .issued-title .draw-check { flex: none; }
 .issued-title { gap: 8px; }
+
+/* The doctor's own medicines */
+.add-med-btn { align-self: flex-start; margin-top: 8px; }
+.med-form { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.med-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.med-form .segmented { width: 100%; }
+.check-row { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.4; padding: 4px 0; }
+.check-row input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
+.med-list { list-style: none; margin: 8px 0 4px; padding: 0; }
+.med-list li { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.med-list .grow { flex: 1; min-width: 0; }
+.med-name { font-weight: 500; }
+.med-list .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.med-confirm { display: flex; gap: 4px; }
+.card-title-row + .hint { margin-top: 8px; }
+.med-list + .fine, .card-title-row ~ .fine { margin: 12px 0 0; }

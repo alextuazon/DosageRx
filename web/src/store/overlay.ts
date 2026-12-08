@@ -12,7 +12,8 @@
 // - Prescriptions already issued are frozen copies and are not affected.
 
 import { z } from 'zod'
-import { validate, ValuesHash, type DrugDataFile } from '../engine'
+import { DoseRuleSchema, DrugSchema, ProductSchema, validate, ValuesHash, type DrugDataFile } from '../engine'
+import type { CustomMedicine } from './customMedicine'
 
 export type ItemKind = 'drug' | 'product' | 'rule' | 'profile' | 'config'
 const CONFIG_ID = 'weight_check'
@@ -34,10 +35,12 @@ export const OverlaySchema = z.object({
   history: z.array(z.object({
     at: z.string(),
     by: z.string(),
-    action: z.enum(['verify', 'unverify', 'override', 'undo_override']),
+    action: z.enum(['verify', 'unverify', 'override', 'undo_override', 'add_medicine', 'remove_medicine']),
     key: z.string(),
     detail: z.string(),
   })),
+  /** The doctor's own medicines (customMedicine.ts). Optional so older overlays still read. */
+  custom: z.object({ drugs: z.array(DrugSchema), products: z.array(ProductSchema), rules: z.array(DoseRuleSchema) }).optional(),
 })
 export type Overlay = z.infer<typeof OverlaySchema>
 export const emptyOverlay = (): Overlay => ({ verifications: {}, overrides: {}, history: [] })
@@ -127,9 +130,14 @@ export type MergeResult = { data: DrugDataFile; issues: string[]; applied: boole
 /** Bundled data with the overlay applied, or the bundled data unchanged (with the reasons) if
  *  the result would not pass validation. */
 export function applyOverlay(base: DrugDataFile, overlay: Overlay | null): MergeResult {
-  if (!overlay || (!Object.keys(overlay.overrides).length && !Object.keys(overlay.verifications).length)) return { data: base, issues: [], applied: false }
+  if (!overlay || (!Object.keys(overlay.overrides).length && !Object.keys(overlay.verifications).length && !overlay.custom?.drugs.length)) return { data: base, issues: [], applied: false }
   const f = structuredClone(base)
   const issues: string[] = []
+  if (overlay.custom) {
+    f.drugs.push(...structuredClone(overlay.custom.drugs))
+    f.products.push(...structuredClone(overlay.custom.products))
+    f.rules.push(...structuredClone(overlay.custom.rules))
+  }
   for (const [key, fields] of Object.entries(overlay.overrides)) {
     const item = findItem(f, key)
     if (!item) {
@@ -189,4 +197,31 @@ export function undoOverride(o: Overlay, it: RefItem, path: string, by: string, 
   if (Object.keys(fields).length) overrides[it.key] = fields
   else delete overrides[it.key]
   return { ...o, overrides, history: log(o, by, 'undo_override', it.key, path, at) }
+}
+
+export function addCustomMedicine(o: Overlay, m: CustomMedicine, by: string, at: string): Overlay {
+  const c = o.custom ?? { drugs: [], products: [], rules: [] }
+  return {
+    ...o,
+    custom: { drugs: [...c.drugs, m.drug], products: [...c.products, m.product], rules: [...c.rules, m.rule] },
+    // Entered by the doctor, so checked by the doctor: the same record a "verify" would leave.
+    verifications: {
+      ...o.verifications,
+      ...Object.fromEntries(([[`drug:${m.drug.id}`, m.drug], [`product:${m.product.id}`, m.product], [`rule:${m.rule.id}`, m.rule]] as const).map(([k, it]) => [
+        k, { verifiedBy: it.verification.verifiedBy ?? by, verifiedOn: it.verification.verifiedOn ?? at.slice(0, 10), valuesHash: it.verification.valuesHash ?? '' },
+      ])),
+    },
+    history: log(o, by, 'add_medicine', `drug:${m.drug.id}`, `${m.drug.genericName} ${m.product.labelText}`, at),
+  }
+}
+
+export function removeCustomMedicine(o: Overlay, drugId: string, by: string, at: string): Overlay {
+  const c = o.custom ?? { drugs: [], products: [], rules: [] }
+  const name = c.drugs.find((d) => d.id === drugId)?.genericName ?? drugId
+  return {
+    ...o,
+    custom: { drugs: c.drugs.filter((d) => d.id !== drugId), products: c.products.filter((p) => p.drugId !== drugId), rules: c.rules.filter((r) => r.drugId !== drugId) },
+    verifications: Object.fromEntries(Object.entries(o.verifications).filter(([k]) => ![`drug:${drugId}`, ...c.products.filter((p) => p.drugId === drugId).map((p) => `product:${p.id}`), ...c.rules.filter((r) => r.drugId === drugId).map((r) => `rule:${r.id}`)].includes(k))),
+    history: log(o, by, 'remove_medicine', `drug:${drugId}`, name, at),
+  }
 }
