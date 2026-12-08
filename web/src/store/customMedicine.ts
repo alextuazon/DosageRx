@@ -28,6 +28,12 @@ export interface CustomMedicineInput {
   mgPerKg: number | null
   /** mg per dose, the same for every weight (basis 'fixed') */
   fixedMg: number | null
+  /** Weight-based dose only: switch to a fixed mg dose from an age (two rules, split by age) */
+  switchToFixed: boolean
+  /** whole years, 1 to 17: the fixed dose applies from this age */
+  switchAgeYears: number | null
+  /** mg per dose from that age */
+  switchFixedMg: number | null
   intervalHours: number
   maxDoseMg: number | null
   maxDailyMg: number | null
@@ -35,7 +41,8 @@ export interface CustomMedicineInput {
   notDangerous: boolean
 }
 
-export interface CustomMedicine { drug: Drug; product: Product; rule: DoseRule }
+/** One rule, or two split by age when the dose switches to a fixed mg dose from an age. */
+export interface CustomMedicine { drug: Drug; product: Product; rules: DoseRule[] }
 
 /** Dangerous drugs under RA 9165 (and their salts) a doctor might type. Matching is by word. */
 const DANGEROUS = [
@@ -56,6 +63,9 @@ export function dangerousMatch(...names: string[]): string | null {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'medicine'
 const pos = (v: number | null): v is number => v != null && Number.isFinite(v) && v > 0
 const num = (v: number) => String(Math.round(v * 1000) / 1000)
+/** The age switch only applies to a weight-based dose. */
+const switches = (i: CustomMedicineInput) => i.basis !== 'fixed' && i.switchToFixed
+const years = (n: number) => `${n} year${n === 1 ? '' : 's'}`
 
 /** Plain-language problems with the form, in screen order; empty when it can be saved. */
 export function customProblems(i: CustomMedicineInput): string[] {
@@ -71,9 +81,16 @@ export function customProblems(i: CustomMedicineInput): string[] {
   if (i.maxDoseMg != null && !pos(i.maxDoseMg)) out.push('The most per dose must be a positive number.')
   if (i.maxDailyMg != null && !pos(i.maxDailyMg)) out.push('The most per day must be a positive number.')
   if (pos(i.maxDoseMg) && pos(i.maxDailyMg) && i.maxDoseMg > i.maxDailyMg) out.push('The most per dose cannot be more than the most per day.')
-  if (i.basis === 'fixed' && pos(i.fixedMg)) {
-    if (pos(i.maxDoseMg) && i.fixedMg > i.maxDoseMg) out.push('The dose is more than the most per dose.')
-    if (often && pos(i.maxDailyMg) && i.fixedMg * (24 / i.intervalHours) > i.maxDailyMg) out.push('The dose times the doses a day is more than the most per day.')
+  const fixedLimits = (mg: number, what: string) => {
+    if (pos(i.maxDoseMg) && mg > i.maxDoseMg) out.push(`${what} is more than the most per dose.`)
+    if (often && pos(i.maxDailyMg) && mg * (24 / i.intervalHours) > i.maxDailyMg) out.push(`${what} times the doses a day is more than the most per day.`)
+  }
+  if (i.basis === 'fixed' && pos(i.fixedMg)) fixedLimits(i.fixedMg, 'The dose')
+  if (switches(i)) {
+    const y = i.switchAgeYears
+    if (!(y != null && Number.isInteger(y) && y >= 1 && y <= 17)) out.push('Enter the age the fixed dose starts, in whole years from 1 to 17.')
+    if (!pos(i.switchFixedMg)) out.push('Enter the fixed dose in mg.')
+    else fixedLimits(i.switchFixedMg, 'The fixed dose')
   }
   if (i.days != null && !(Number.isInteger(i.days) && i.days > 0 && i.days <= 90)) out.push('Days must be a whole number from 1 to 90.')
   if (!i.notDangerous) out.push('Confirm it is not a dangerous drug.')
@@ -118,31 +135,46 @@ export function buildCustomMedicine(i: CustomMedicineInput, doctorName: string, 
   const h = i.intervalHours
   const maxDoseMg = pos(i.maxDoseMg) ? i.maxDoseMg : null
   const maxDailyMg = pos(i.maxDailyMg) ? i.maxDailyMg : null
-  const missing = [
-    ...(maxDoseMg == null ? ['max_dose_mg'] : []), ...(maxDailyMg == null ? ['max_daily_mg'] : []),
-    'max_mg_per_kg_day', 'adult_max_dose_mg', 'adult_max_daily_mg', 'min_age_months', 'reference.url',
-  ]
-  const rule: DoseRule = {
-    id: `${id}-usual`, drugId: id, indication: 'Usual dose',
-    dose: i.basis === 'fixed'
-      // a fixed dose is one age band covering every age
-      ? { type: 'fixed_age_band', bands: [{ minAgeMonths: 0, maxAgeMonths: null, doseMg: i.fixedMg as number }] }
-      : i.basis === 'dose'
-        ? { type: 'mg_per_kg_dose', mgPerKgDose: { min: i.mgPerKg as number, max: i.mgPerKg as number } }
-        : { type: 'mg_per_kg_day', mgPerKgDay: { min: i.mgPerKg as number, max: i.mgPerKg as number } },
-    frequencyOptions: [{ label: h === 24 ? 'once a day' : `every ${h} hours`, dosesPerDay: 24 / h, intervalHours: { min: h, max: h } }],
-    maxDoseMg, maxDailyMg, maxMgPerKgDay: null, adultMaxDoseMg: null, adultMaxDailyMg: null, clavulanateLimit: null,
-    minAgeMonths: null, maxAgeMonths: null, minWeightKg: null, maxWeightKg: null, ageWarnings: [],
-    durationDays: i.days != null ? { min: i.days, max: i.days } : null, defaultValue: null, defaultDurationDays: null,
-    reference: { name: entered, url: null, section: null },
-    notes: [], todos: [`TODO(${missing.join(', ')}): not set; the doctor's own medicine`],
-    verification: { verified: false, verifiedBy: null, verifiedOn: null, valuesHash: null },
+  const rule = (suffix: string, indication: string, dose: DoseRule['dose'], minAgeMonths: number | null, maxAgeMonths: number | null): DoseRule => {
+    const missing = [
+      ...(maxDoseMg == null ? ['max_dose_mg'] : []), ...(maxDailyMg == null ? ['max_daily_mg'] : []),
+      'max_mg_per_kg_day', 'adult_max_dose_mg', 'adult_max_daily_mg', ...(minAgeMonths == null ? ['min_age_months'] : []), 'reference.url',
+    ]
+    const r: DoseRule = {
+      id: `${id}-${suffix}`, drugId: id, indication, dose,
+      frequencyOptions: [{ label: h === 24 ? 'once a day' : `every ${h} hours`, dosesPerDay: 24 / h, intervalHours: { min: h, max: h } }],
+      maxDoseMg, maxDailyMg, maxMgPerKgDay: null, adultMaxDoseMg: null, adultMaxDailyMg: null, clavulanateLimit: null,
+      minAgeMonths, maxAgeMonths, minWeightKg: null, maxWeightKg: null, ageWarnings: [],
+      durationDays: i.days != null ? { min: i.days, max: i.days } : null, defaultValue: null, defaultDurationDays: null,
+      reference: { name: entered, url: null, section: null },
+      notes: [], todos: [`TODO(${missing.join(', ')}): not set; the doctor's own medicine`],
+      verification: { verified: false, verifiedBy: null, verifiedOn: null, valuesHash: null },
+    }
+    r.verification = verified(ValuesHash.rule(r))
+    return r
   }
-  rule.verification = verified(ValuesHash.rule(rule))
-  return { drug, product, rule }
+  const fixed = (mg: number, fromMonths: number): DoseRule['dose'] =>
+    // a fixed dose is one age band from that age on
+    ({ type: 'fixed_age_band', bands: [{ minAgeMonths: fromMonths, maxAgeMonths: null, doseMg: mg }] })
+  if (i.basis === 'fixed') return { drug, product, rules: [rule('usual', 'Usual dose', fixed(i.fixedMg as number, 0), null, null)] }
+  const v = i.mgPerKg as number
+  const byWeight: DoseRule['dose'] = i.basis === 'dose'
+    ? { type: 'mg_per_kg_dose', mgPerKgDose: { min: v, max: v } }
+    : { type: 'mg_per_kg_day', mgPerKgDay: { min: v, max: v } }
+  if (!switches(i)) return { drug, product, rules: [rule('usual', 'Usual dose', byWeight, null, null)] }
+  // Split by age: by weight under the age, the fixed dose from it. The wizard picks the one for
+  // the child's age (ruleForAge in screen/state.ts).
+  const y = i.switchAgeYears as number
+  return {
+    drug, product,
+    rules: [
+      rule('under', `Under ${years(y)}`, byWeight, null, y * 12),
+      rule('from', `${years(y)} and over`, fixed(i.switchFixedMg as number, y * 12), y * 12, null),
+    ],
+  }
 }
 
 export const emptyCustomInput = (): CustomMedicineInput => ({
   genericName: '', brandNames: '', isAntiInfective: false, form: 'liquid', strengthMg: null, perMl: null, scored: false,
-  basis: 'dose', mgPerKg: null, fixedMg: null, intervalHours: 0, maxDoseMg: null, maxDailyMg: null, days: null, notDangerous: false,
+  basis: 'dose', mgPerKg: null, fixedMg: null, switchToFixed: false, switchAgeYears: null, switchFixedMg: null, intervalHours: 0, maxDoseMg: null, maxDailyMg: null, days: null, notDangerous: false,
 })

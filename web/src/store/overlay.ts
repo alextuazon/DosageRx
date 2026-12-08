@@ -203,11 +203,11 @@ export function addCustomMedicine(o: Overlay, m: CustomMedicine, by: string, at:
   const c = o.custom ?? { drugs: [], products: [], rules: [] }
   return {
     ...o,
-    custom: { drugs: [...c.drugs, m.drug], products: [...c.products, m.product], rules: [...c.rules, m.rule] },
+    custom: { drugs: [...c.drugs, m.drug], products: [...c.products, m.product], rules: [...c.rules, ...m.rules] },
     // Entered by the doctor, so checked by the doctor: the same record a "verify" would leave.
     verifications: {
       ...o.verifications,
-      ...Object.fromEntries(([[`drug:${m.drug.id}`, m.drug], [`product:${m.product.id}`, m.product], [`rule:${m.rule.id}`, m.rule]] as const).map(([k, it]) => [
+      ...Object.fromEntries(([[`drug:${m.drug.id}`, m.drug], [`product:${m.product.id}`, m.product], ...m.rules.map((r) => [`rule:${r.id}`, r] as const)] as const).map(([k, it]) => [
         k, { verifiedBy: it.verification.verifiedBy ?? by, verifiedOn: it.verification.verifiedOn ?? at.slice(0, 10), valuesHash: it.verification.valuesHash ?? '' },
       ])),
     },

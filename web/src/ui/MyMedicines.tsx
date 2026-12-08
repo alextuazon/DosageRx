@@ -4,7 +4,7 @@
 import { Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
-import type { DrugDataFile } from '../engine'
+import type { DoseRule, DrugDataFile } from '../engine'
 import { customProblems, emptyCustomInput, INTERVALS, type CustomBasis, type CustomForm, type CustomMedicineInput } from '../store/customMedicine'
 import { IC, PRESS, Segmented, Sheet, TextField } from './common'
 
@@ -17,7 +17,7 @@ const toNum = (s: string): number | null => {
 
 export function MedicineForm({ onSave, onDone }: { onSave: (i: CustomMedicineInput) => Promise<void>; onDone: () => void }) {
   const [f, setF] = useState(emptyCustomInput())
-  const [text, setText] = useState({ strengthMg: '', perMl: '', mgPerKg: '', fixedMg: '', maxDoseMg: '', maxDailyMg: '', days: '' })
+  const [text, setText] = useState({ strengthMg: '', perMl: '', mgPerKg: '', fixedMg: '', switchAgeYears: '', switchFixedMg: '', maxDoseMg: '', maxDailyMg: '', days: '' })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const set = <K extends keyof CustomMedicineInput>(k: K, v: CustomMedicineInput[K]) => setF((o) => ({ ...o, [k]: v }))
@@ -25,6 +25,7 @@ export function MedicineForm({ onSave, onDone }: { onSave: (i: CustomMedicineInp
   const input = (): CustomMedicineInput => ({
     ...f,
     strengthMg: toNum(text.strengthMg), perMl: toNum(text.perMl), mgPerKg: toNum(text.mgPerKg), fixedMg: toNum(text.fixedMg),
+    switchAgeYears: toNum(text.switchAgeYears), switchFixedMg: toNum(text.switchFixedMg),
     maxDoseMg: toNum(text.maxDoseMg), maxDailyMg: toNum(text.maxDailyMg), days: toNum(text.days),
   })
   const save = async () => {
@@ -80,7 +81,20 @@ export function MedicineForm({ onSave, onDone }: { onSave: (i: CustomMedicineInp
       {f.basis === 'fixed' ? (
         <TextField label="mg per dose" value={text.fixedMg} onChange={setNum('fixedMg')} inputMode="decimal" hint="The same for every weight" wide />
       ) : (
-        <TextField label={f.basis === 'dose' ? 'mg/kg per dose' : 'mg/kg per day'} value={text.mgPerKg} onChange={setNum('mgPerKg')} inputMode="decimal" wide />
+        <>
+          <TextField label={f.basis === 'dose' ? 'mg/kg per dose' : 'mg/kg per day'} value={text.mgPerKg} onChange={setNum('mgPerKg')} inputMode="decimal" wide />
+          <div className="field wide">
+            <span className="label">Fixed dose from an age?</span>
+            <Segmented id="med-switch" label="Fixed dose from an age?" value={f.switchToFixed ? 'yes' : 'no'} onChange={(v) => set('switchToFixed', v === 'yes')}
+              options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />
+          </div>
+          {f.switchToFixed && (
+            <div className="med-row">
+              <TextField label="From age (years)" value={text.switchAgeYears} onChange={setNum('switchAgeYears')} inputMode="numeric" />
+              <TextField label="Then mg per dose" value={text.switchFixedMg} onChange={setNum('switchFixedMg')} inputMode="decimal" />
+            </div>
+          )}
+        </>
       )}
       <div className="field wide">
         <span className="label">How often</span>
@@ -110,6 +124,11 @@ export function AddMedicineSheet({ open, onClose, onSave }: { open: boolean; onC
   )
 }
 
+const doseText = (r: DoseRule) =>
+  r.dose.type === 'mg_per_kg_dose' ? `${r.dose.mgPerKgDose.min} mg/kg/dose`
+    : r.dose.type === 'mg_per_kg_day' ? `${r.dose.mgPerKgDay.min} mg/kg/day`
+      : r.dose.type === 'fixed_age_band' ? `${r.dose.bands[0]?.doseMg} mg` : ''
+
 export function MyMedicinesCard({ data, ids, onAdd, onRemove }: {
   data: DrugDataFile
   ids: string[]
@@ -118,7 +137,7 @@ export function MyMedicinesCard({ data, ids, onAdd, onRemove }: {
 }) {
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
-  const mine = ids.map((id) => ({ drug: data.drugs.find((d) => d.id === id), product: data.products.find((p) => p.drugId === id), rule: data.rules.find((r) => r.drugId === id) }))
+  const mine = ids.map((id) => ({ drug: data.drugs.find((d) => d.id === id), product: data.products.find((p) => p.drugId === id), rules: data.rules.filter((r) => r.drugId === id) }))
     .filter((m) => m.drug)
   return (
     <section className="card">
@@ -130,11 +149,11 @@ export function MyMedicinesCard({ data, ids, onAdd, onRemove }: {
         <p className="hint">Medicines you prescribe often that are not in the list. You type every value; they show up in the medicine search.</p>
       ) : (
         <ul className="med-list">
-          {mine.map(({ drug, product, rule }) => (
+          {mine.map(({ drug, product, rules }) => (
             <li key={drug!.id}>
               <div className="grow">
                 <div className="med-name">{drug!.genericName}</div>
-                <div className="sub">{product?.labelText}{rule ? ` · ${rule.dose.type === 'mg_per_kg_dose' ? `${rule.dose.mgPerKgDose.min} mg/kg/dose` : rule.dose.type === 'mg_per_kg_day' ? `${rule.dose.mgPerKgDay.min} mg/kg/day` : rule.dose.type === 'fixed_age_band' ? `${rule.dose.bands[0]?.doseMg} mg` : ''} ${rule.frequencyOptions[0]?.label ?? ''}` : ''}</div>
+                <div className="sub">{[product?.labelText, ...rules.map((r) => `${rules.length > 1 ? `${r.indication}: ` : ''}${doseText(r)} ${r.frequencyOptions[0]?.label ?? ''}`)].filter(Boolean).join(' · ')}</div>
               </div>
               {removing === drug!.id ? (
                 <span className="med-confirm">

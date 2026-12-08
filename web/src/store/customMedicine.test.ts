@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../../../data/drugs.json'
 import { buildRequest, calculate, isVerified, loadDrugData, outcomeResult, patient, quantityAmount } from '../engine'
 import { buildCustomMedicine, customProblems, dangerousMatch, emptyCustomInput, type CustomMedicineInput } from './customMedicine'
+import { ruleForAge } from '../screen/state'
 import { addCustomMedicine, applyOverlay, emptyOverlay, itemStatus, refItems, removeCustomMedicine } from './overlay'
 
 const base = loadDrugData(raw)
@@ -16,7 +17,7 @@ describe("the doctor's own medicines", () => {
     const m = buildCustomMedicine(syrup, 'John Doe', '2026-12-08', () => 'ab12')
     expect(m.drug.id).toBe('my-cefalexin-ab12')
     expect(m.product.labelText).toBe('250 mg/5 mL oral liquid')
-    expect(m.rule.frequencyOptions[0]).toMatchObject({ label: 'every 6 hours', dosesPerDay: 4 })
+    expect(m.rules[0].frequencyOptions[0]).toMatchObject({ label: 'every 6 hours', dosesPerDay: 4 })
     const o = addCustomMedicine(emptyOverlay(), m, 'John Doe', AT)
     const merged = applyOverlay(base, o)
     expect(merged.issues).toEqual([])
@@ -24,25 +25,25 @@ describe("the doctor's own medicines", () => {
     expect(merged.data.drugs.some((d) => d.id === m.drug.id)).toBe(true)
     // checked by the doctor who entered it
     expect(isVerified.drug(merged.data.drugs.find((d) => d.id === m.drug.id)!)).toBe(true)
-    expect(isVerified.rule(merged.data.rules.find((r) => r.id === m.rule.id)!)).toBe(true)
+    expect(isVerified.rule(merged.data.rules.find((r) => r.id === m.rules[0].id)!)).toBe(true)
     for (const it of refItems(merged.data).filter((x) => x.drugId === m.drug.id)) expect(itemStatus(o, it)).toBe('verified')
     // 12.5 mg/kg x 16 kg = 200 mg = 4 mL of 250 mg/5 mL
-    const req = buildRequest(merged.data, patient(16, 60), m.rule.id, m.product.id)
+    const req = buildRequest(merged.data, patient(16, 60), m.rules[0].id, m.product.id)
     const r = req && outcomeResult(calculate(req))
     expect(r && quantityAmount(r.quantity)).toBe(4)
   })
 
   it('caps nothing the doctor did not set, and keeps their maximum', () => {
     const m = buildCustomMedicine(syrup, 'John Doe', '2026-12-08', () => 'ab12')
-    expect(m.rule.maxDoseMg).toBe(500)
-    expect(m.rule.maxDailyMg).toBeNull()
-    expect(m.rule.todos[0]).toContain('max_daily_mg')
+    expect(m.rules[0].maxDoseMg).toBe(500)
+    expect(m.rules[0].maxDailyMg).toBeNull()
+    expect(m.rules[0].todos[0]).toContain('max_daily_mg')
   })
 
   it('builds tablets with the tablet rounding and a per-day dose', () => {
     const m = buildCustomMedicine({ ...syrup, form: 'tablet', strengthMg: 500, perMl: null, scored: true, basis: 'day', mgPerKg: 50, intervalHours: 12 }, 'John Doe', '2026-12-08', () => 'cd34')
     expect(m.product).toMatchObject({ form: 'tablet', scored: true, roundingProfileId: 'tablet-halves', labelText: '500 mg tablet' })
-    expect(m.rule.dose).toEqual({ type: 'mg_per_kg_day', mgPerKgDay: { min: 50, max: 50 } })
+    expect(m.rules[0].dose).toEqual({ type: 'mg_per_kg_day', mgPerKgDay: { min: 50, max: 50 } })
     expect(applyOverlay(base, addCustomMedicine(emptyOverlay(), m, 'John Doe', AT)).issues).toEqual([])
   })
 
@@ -51,18 +52,68 @@ describe("the doctor's own medicines", () => {
     const fixed: CustomMedicineInput = { ...syrup, genericName: 'Testamine', brandNames: '', isAntiInfective: false, strengthMg: 5, perMl: 1, basis: 'fixed', mgPerKg: null, fixedMg: 2.5, intervalHours: 24, maxDoseMg: null, days: null }
     expect(customProblems(fixed)).toEqual([])
     const m = buildCustomMedicine(fixed, 'John Doe', '2026-12-08', () => 'ef56')
-    expect(m.rule.dose).toEqual({ type: 'fixed_age_band', bands: [{ minAgeMonths: 0, maxAgeMonths: null, doseMg: 2.5 }] })
-    expect(m.rule.frequencyOptions[0]).toMatchObject({ label: 'once a day', dosesPerDay: 1 })
+    expect(m.rules[0].dose).toEqual({ type: 'fixed_age_band', bands: [{ minAgeMonths: 0, maxAgeMonths: null, doseMg: 2.5 }] })
+    expect(m.rules[0].frequencyOptions[0]).toMatchObject({ label: 'once a day', dosesPerDay: 1 })
     const merged = applyOverlay(base, addCustomMedicine(emptyOverlay(), m, 'John Doe', AT))
     expect(merged.issues).toEqual([])
     for (const [kg, months] of [[9, 12], [16, 60], [40, 150]]) {
-      const req = buildRequest(merged.data, patient(kg, months), m.rule.id, m.product.id)
+      const req = buildRequest(merged.data, patient(kg, months), m.rules[0].id, m.product.id)
       const r = req && outcomeResult(calculate(req))
       expect(r && quantityAmount(r.quantity)).toBe(0.5) // 2.5 mg of 5 mg/mL
     }
     expect(customProblems({ ...fixed, fixedMg: null })).toContain('Enter the dose in mg.')
     expect(customProblems({ ...fixed, maxDoseMg: 2 })).toContain('The dose is more than the most per dose.')
     expect(customProblems({ ...fixed, intervalHours: 12, maxDailyMg: 4 })).toContain('The dose times the doses a day is more than the most per day.')
+  })
+
+  it('switches from a weight-based dose to a fixed dose at an age, as two rules split by age', () => {
+    // test values only
+    const sw: CustomMedicineInput = {
+      ...syrup, genericName: 'Testamine', brandNames: '', isAntiInfective: false, strengthMg: 1, perMl: 1, basis: 'dose', mgPerKg: 0.1,
+      intervalHours: 24, maxDoseMg: null, days: null, switchToFixed: true, switchAgeYears: 6, switchFixedMg: 2.5,
+    }
+    expect(customProblems(sw)).toEqual([])
+    const m = buildCustomMedicine(sw, 'John Doe', '2026-12-08', () => 'gh78')
+    expect(m.rules.map((r) => [r.id, r.indication, r.minAgeMonths, r.maxAgeMonths])).toEqual([
+      ['my-testamine-gh78-under', 'Under 6 years', null, 72],
+      ['my-testamine-gh78-from', '6 years and over', 72, null],
+    ])
+    expect(m.rules[1].dose).toEqual({ type: 'fixed_age_band', bands: [{ minAgeMonths: 72, maxAgeMonths: null, doseMg: 2.5 }] })
+    const o = addCustomMedicine(emptyOverlay(), m, 'John Doe', AT)
+    const merged = applyOverlay(base, o)
+    expect(merged.issues).toEqual([])
+    for (const it of refItems(merged.data).filter((x) => x.drugId === m.drug.id)) expect(itemStatus(o, it)).toBe('verified')
+    const rules = merged.data.rules.filter((r) => r.drugId === m.drug.id)
+    const doseFor = (kg: number, months: number) => {
+      const rule = ruleForAge(rules, months)!
+      const req = buildRequest(merged.data, patient(kg, months), rule.id, m.product.id)
+      const r = req && outcomeResult(calculate(req))
+      return [rule.indication, r && quantityAmount(r.quantity)]
+    }
+    expect(doseFor(16, 60)).toEqual(['Under 6 years', 1.6]) // 0.1 mg/kg x 16 kg of 1 mg/mL
+    expect(doseFor(18, 71)).toEqual(['Under 6 years', 1.8])
+    expect(doseFor(20, 72)).toEqual(['6 years and over', 2.5]) // from the 6th birthday: fixed
+    expect(doseFor(45, 160)).toEqual(['6 years and over', 2.5])
+    // removing takes both rules and their verifications
+    const gone = removeCustomMedicine(o, m.drug.id, 'John Doe', AT)
+    expect(gone.custom?.rules).toEqual([])
+    expect(Object.keys(gone.verifications)).toEqual([])
+    // asked only for a weight-based dose
+    expect(buildCustomMedicine({ ...sw, basis: 'fixed', fixedMg: 1 }, 'x', '2026-12-08', () => 'x').rules).toHaveLength(1)
+    expect(customProblems({ ...sw, switchAgeYears: null })).toContain('Enter the age the fixed dose starts, in whole years from 1 to 17.')
+    expect(customProblems({ ...sw, switchAgeYears: 18 })).toContain('Enter the age the fixed dose starts, in whole years from 1 to 17.')
+    expect(customProblems({ ...sw, switchAgeYears: 6.5 })).toContain('Enter the age the fixed dose starts, in whole years from 1 to 17.')
+    expect(customProblems({ ...sw, switchFixedMg: null })).toContain('Enter the fixed dose in mg.')
+    expect(customProblems({ ...sw, maxDoseMg: 2 })).toContain('The fixed dose is more than the most per dose.')
+  })
+
+  it('leaves the choice to the doctor for every bundled medicine with more than one rule', () => {
+    const byDrug = new Map<string, typeof base.rules>()
+    for (const r of base.rules) byDrug.set(r.drugId, [...(byDrug.get(r.drugId) ?? []), r])
+    for (const rules of byDrug.values()) {
+      if (rules.length < 2) continue
+      for (let months = 0; months <= 216; months += 3) expect(ruleForAge(rules, months)).toBeNull()
+    }
   })
 
   it('refuses dangerous drugs (RA 9165) by name and asks for the confirmation', () => {

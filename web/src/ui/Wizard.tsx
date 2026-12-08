@@ -262,7 +262,8 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
     setChanging(false)
     setQuery('')
     const vs = view(data, s)
-    if (vs.rules.length > 1) return go('indication')
+    // a rule already chosen (only one, or the one for the child's age) skips the question
+    if (vs.rules.length > 1 && !s.inputs.ruleId) return go('indication')
     afterRule(s)
   }
   const afterRule = (s: ScreenState) => {

@@ -245,11 +245,29 @@ export function setInput<K extends keyof Inputs>(s: ScreenState, k: K, v: Inputs
   return { ...s, inputs: { ...s.inputs, [k]: v } }
 }
 
+/**
+ * The one rule for the child's age when a drug's rules are split by age: every rule has an age
+ * limit and the ranges do not overlap (the doctor's own medicine that switches to a fixed dose
+ * from an age). Otherwise null, and the doctor picks the rule.
+ */
+export function ruleForAge(rules: readonly DoseRule[], ageMonths: number): DoseRule | null {
+  if (rules.length < 2 || !rules.every((r) => r.minAgeMonths != null || r.maxAgeMonths != null)) return null
+  const sorted = [...rules].sort((a, b) => (a.minAgeMonths ?? 0) - (b.minAgeMonths ?? 0))
+  for (let k = 1; k < sorted.length; k++) {
+    const prevMax = sorted[k - 1].maxAgeMonths
+    if (prevMax == null || (sorted[k].minAgeMonths ?? 0) < prevMax) return null
+  }
+  const fit = sorted.filter((r) => (r.minAgeMonths == null || ageMonths >= r.minAgeMonths) && (r.maxAgeMonths == null || ageMonths < r.maxAgeMonths))
+  return fit.length === 1 ? fit[0] : null
+}
+
 export function chooseDrug(f: DrugDataFile, s: ScreenState, drugId: string | null): ScreenState {
   if (drugId === s.inputs.drugId) return { ...s, inputs: { ...s.inputs, query: '' } }
   const rules = drugId ? Lookup.rulesForDrug(f, drugId) : []
   const next = { ...s.inputs, drugId, query: '', productId: null, manualMgText: '' }
-  return chooseRule(f, { ...s, inputs: next }, rules.length === 1 ? rules[0].id : null, true)
+  const age = patientFrom(next)?.ageMonths
+  const auto = rules.length === 1 ? rules[0] : age != null ? ruleForAge(rules, age) : null
+  return chooseRule(f, { ...s, inputs: next }, auto?.id ?? null, true)
 }
 
 export function chooseRule(f: DrugDataFile, s: ScreenState, ruleId: string | null, force = false): ScreenState {

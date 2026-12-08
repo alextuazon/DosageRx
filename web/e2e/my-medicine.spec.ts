@@ -44,6 +44,45 @@ test("the doctor's own medicine can be a fixed dose that ignores weight", async 
   await expect(dose).toContainText('once a day')
 })
 
+test("the doctor's own medicine can switch to a fixed dose from an age, picked by the child's age", async ({ page }) => {
+  await noShareSheet(page)
+  await createVault(page)
+  await completeDoctorSetup(page)
+  await newPatientViaWizard(page) // Ana, 16.2 kg, 5 years 5 months
+
+  // test values only: 0.1 mg/kg once a day of a 1 mg per 1 mL liquid, then 2.5 mg from an age
+  const add = async (name: string, fromYears: string) => {
+    await page.getByRole('button', { name: 'Add your own medicine' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Add your own medicine' })
+    await sheet.getByRole('textbox', { name: 'Generic name' }).fill(name)
+    await sheet.getByRole('textbox', { name: 'Strength (mg)' }).fill('1')
+    await sheet.getByRole('textbox', { name: 'per mL' }).fill('1')
+    await sheet.getByRole('textbox', { name: 'mg/kg per dose' }).fill('0.1')
+    await sheet.getByRole('radiogroup', { name: 'Fixed dose from an age?' }).getByRole('radio', { name: 'Yes' }).click()
+    await sheet.getByRole('textbox', { name: 'From age (years)' }).fill(fromYears)
+    await sheet.getByRole('textbox', { name: 'Then mg per dose' }).fill('2.5')
+    await sheet.getByRole('radiogroup', { name: 'How often' }).getByRole('radio', { name: 'Daily' }).click()
+    await sheet.getByLabel('This is not a dangerous drug under RA 9165').check()
+    await sheet.getByRole('button', { name: 'Save medicine' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  const dose = page.getByRole('region', { name: 'Dose' })
+
+  // fixed from 6 years: Ana is younger, so by weight (0.1 x 16.2 = 1.62 mg), with no question about which dose
+  await add('Testamine', '6')
+  await page.getByLabel('Search medicines').fill('Testamine')
+  await page.getByRole('button', { name: /^Testamine/ }).click()
+  await expect(dose).toContainText('Give 1.6 mL')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+
+  // fixed from 5 years: Ana is older, so the fixed 2.5 mg
+  await add('Testazole', '5')
+  await page.getByLabel('Search medicines').fill('Testazole')
+  await page.getByRole('button', { name: /^Testazole/ }).click()
+  await expect(dose).toContainText('Give 2.5 mL')
+  await expect(dose).toContainText('once a day')
+})
+
 test("the doctor's own medicine works like any other, and dangerous drugs are refused", async ({ page }) => {
   await noShareSheet(page)
   await createVault(page)
