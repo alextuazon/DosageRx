@@ -45,7 +45,7 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   expect(pdf.getPageCount()).toBe(1)
   expect(pdf.getTitle()).toBe('Prescription 2026-000001')
   const page0 = pdf.getPage(0)
-  const ys = textYs(page0).filter((y) => y > -1) // rotated DRAFT mark uses its own matrix
+  const ys = textYs(page0) // upright text only; the rotated marks and watermark are skipped
   expect(ys.length).toBeGreaterThan(10)
   expect(Math.min(...ys)).toBeGreaterThanOrEqual(20) // the footer lines stay on the page
   expect(Math.max(...ys)).toBeLessThanOrEqual(page0.getHeight() - 20)

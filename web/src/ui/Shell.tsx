@@ -23,7 +23,8 @@ import { ProfileScreen } from './Profile'
 import { RefDataCard } from './RefData'
 import { RxScreen } from './RxScreen'
 import { Logo } from './visuals'
-import { DoctorSetup, doctorReady, Home, Review, Wizard, type AddOutcome } from './Wizard'
+import { Home } from './Home'
+import { DoctorSetup, doctorReady, Review, Wizard, type AddOutcome } from './Wizard'
 
 const IDLE_MS = 5 * 60_000
 const BACKGROUND_MS = 60_000
@@ -244,7 +245,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
       <AnimatePresence mode="wait" custom={dir} initial={false}>
         <motion.div key={screen === 'wizard' ? `wizard-${wizKey}` : screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
           {screen === 'home' && (
-            <Home doctor={doctor} drafts={drafts} patients={patients} onNew={() => startWizard(null)}
+            <Home doctor={doctor} drafts={drafts} patients={patients} rxs={book?.rxs ?? []} voided={new Set((book?.voids ?? []).map((v) => v.rxId))} onNew={() => startWizard(null)}
               onContinue={(id) => { setReviewId(id); go('review') }} onOpen={(w) => go(w)} />
           )}
           {screen === 'wizard' && (

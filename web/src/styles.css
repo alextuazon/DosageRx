@@ -374,20 +374,30 @@ input { font: inherit; }
 
 /* The prescription document (on screen; print styles below). */
 .rx-doc-wrap { overflow-x: auto; margin: 4px -4px 14px; padding: 4px; }
-.rx-doc { position: relative; overflow: hidden; background: #fff; color: #111; border: 1px solid #d9dedd; border-radius: 6px; padding: 22px 22px 18px; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; line-height: 1.45; min-width: 300px; }
-.rx-head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 10px; }
-.rx-doctor { font-size: 18px; font-weight: 700; }
-.rx-patient { padding: 10px 0; border-bottom: 1px solid #bbb; display: grid; gap: 4px; }
-.rx-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 14px; }
-.rx-line { display: flex; gap: 6px; }
-.rx-line .k { color: #555; min-width: 56px; }
-.rx-line .v { font-weight: 600; border-bottom: 1px dotted #999; flex: 1; }
-.rx-symbol { font-size: 36px; font-weight: 700; margin: 6px 0 0; line-height: 1; }
-.rx-items { margin: 6px 0 10px; padding-left: 22px; }
-.rx-items li { margin-bottom: 10px; }
+.rx-doc { position: relative; overflow: hidden; background: #fff; color: #111; border: 1px solid #d9dedd; border-radius: 6px; padding: 22px 22px 18px; font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45; min-width: 300px; }
+.rx-doc > :not(.rx-wm):not(.rx-watermark):not(.rx-void-stamp) { position: relative; z-index: 1; }
+.rx-wm {
+  position: absolute; inset: -60% -60%; z-index: 0; transform: rotate(-30deg); pointer-events: none; user-select: none;
+  display: flex; flex-direction: column; justify-content: space-around; white-space: nowrap; overflow: hidden;
+  font-size: 10px; letter-spacing: 0.02em; color: rgba(0, 0, 0, 0.07);
+}
+.rx-head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 10px; color: #555; font-size: 13px; }
+.rx-doctor { font-size: 18px; font-weight: 700; color: #111; }
+.rx-patient { padding: 14px 0 6px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px 12px; }
+.rx-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rx-line .k { color: #666; font-size: 12px; flex: none; }
+.rx-line .v { font-weight: 650; border-bottom: 1px solid #8c8c8c; flex: 1; min-width: 0; padding: 0 2px 1px; overflow-wrap: anywhere; }
+.rx-body { display: grid; grid-template-columns: 46px 1fr; gap: 0 4px; margin-top: 14px; }
+.rx-symbol { font-family: 'Times New Roman', Times, serif; font-size: 44px; font-weight: 700; line-height: 1; position: relative; }
+.rx-symbol span { position: absolute; left: 21px; top: 22px; font-size: 26px; }
+.rx-items { margin: 0 0 10px; padding-left: 20px; }
+.rx-items li { margin-bottom: 12px; padding-left: 2px; }
+.rx-items li::marker { color: #777; font-size: 13px; }
 .rx-drug { font-size: 15px; }
-.rx-disp, .rx-note { color: #333; }
-.rx-sig .k { font-weight: 700; }
+.rx-form { color: #666; font-size: 13px; }
+.rx-sig { display: flex; gap: 6px; }
+.rx-sig .k { color: #666; font-size: 12.5px; flex: none; padding-top: 1px; }
+.rx-note { color: #555; font-size: 13px; }
 .rx-valid { font-size: 12px; font-weight: 700; margin: 4px 0; }
 .rx-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-top: 14px; }
 .rx-sign { text-align: center; font-size: 12px; }
@@ -460,9 +470,44 @@ input { font: inherit; }
 .review-items { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
 .review-items .sub { color: var(--muted); font-size: 14px; }
 .home { justify-content: flex-start; }
-.home-new { min-height: 64px; font-size: 20px; margin-top: 18px; }
-.home-continue { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
-.home-links { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding-top: 28px; }
+/* Home */
+.home-date { margin: 2px 0 2px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.home-hello { margin-top: 0; }
+.home-hero {
+  position: relative; overflow: hidden; width: 100%; margin-top: 16px; border: 0; cursor: pointer; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 148px; padding: 20px 8px 20px 22px; border-radius: 24px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, #19a593 0%, var(--accent) 45%, var(--accent-ink) 100%);
+  box-shadow: 0 10px 28px rgba(10, 107, 97, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.home-hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.home-hero-title { white-space: nowrap; font-size: 22px; font-weight: 750; letter-spacing: -0.01em; }
+.home-hero-sub { font-size: 14px; opacity: 0.85; }
+.home-hero-go {
+  margin-top: 12px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.home-art { width: 108px; height: 92px; flex: none; margin-right: -4px; }
+.home-section { margin-top: 22px; }
+.home-label { margin: 0 0 8px 4px; font-size: 13px; font-weight: 650; color: var(--muted); }
+.home-group { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+.home-row {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: transparent;
+  text-align: left; cursor: pointer; position: relative;
+}
+.home-row + .home-row::before { content: ''; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--line); }
+.home-icon {
+  width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none;
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+.home-icon.is-warm { background: var(--warn-soft); color: var(--warn); }
+.home-rx-mark { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 15px; font-style: italic; }
+.home-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.home-row-title { font-weight: 600; font-size: 16px; }
+.home-row-sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--danger-soft); color: var(--danger); }
+.home-chev { color: #a9b9b7; flex: none; }
+.home-foot { margin: auto 0 0; padding-top: 26px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .brand-btn { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; display: flex; align-items: center; gap: 8px; }
 .topbar-title { font-weight: 600; font-size: 15px; margin-right: 8px; }
 @media (prefers-reduced-motion: reduce) { .wiz * { transition-duration: 0.01ms !important; } }

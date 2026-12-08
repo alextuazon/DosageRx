@@ -18,6 +18,7 @@ export function RxDocument({ rx, data, voided, logHash, qr }: { rx: Rx; data?: D
   const name = `${p.lastName.toUpperCase()}, ${p.firstName}${p.middleName ? ` ${p.middleName}` : ''}`
   return (
     <article className={`rx-doc${voided ? ' is-void' : ''}${rx.usedUnverifiedData ? ' is-draft' : ''}`} aria-label={`Prescription ${rx.serial}`}>
+      <div className="rx-wm" aria-hidden>{Array.from({ length: 16 }, (_, i) => <div key={i}>{`${p.lastName.toUpperCase()}, ${p.firstName}  ·  ${fmtDate(rx.issuedOn)}  ·  Rx ${rx.serial}     `.repeat(4)}</div>)}</div>
       {rx.usedUnverifiedData && !voided && <div className="rx-watermark" aria-hidden>DRAFT</div>}
       {voided && <div className="rx-void-stamp" aria-hidden>VOID</div>}
       <header className="rx-head">
@@ -28,25 +29,25 @@ export function RxDocument({ rx, data, voided, logHash, qr }: { rx: Rx; data?: D
       </header>
       <section className="rx-patient">
         <div className="rx-line"><span className="k">Name</span><span className="v">{name}</span></div>
-        <div className="rx-grid">
-          <div className="rx-line"><span className="k">Age</span><span className="v">{p.ageYears} y {p.ageMonths} mo</span></div>
-          <div className="rx-line"><span className="k">Sex</span><span className="v">{p.sex === 'female' ? 'F' : 'M'}</span></div>
-          <div className="rx-line"><span className="k">Weight</span><span className="v">{fmt(p.weightKg)} kg</span></div>
-          <div className="rx-line"><span className="k">Date</span><span className="v">{fmtDate(rx.issuedOn)}</span></div>
-        </div>
+        <div className="rx-line"><span className="k">Date</span><span className="v">{fmtDate(rx.issuedOn)}</span></div>
         <div className="rx-line"><span className="k">Address</span><span className="v">{p.address}</span></div>
+        <div className="rx-line"><span className="k">Age</span><span className="v">{p.ageYears} y {p.ageMonths} mo</span></div>
+        <div className="rx-line"><span className="k">Sex</span><span className="v">{p.sex === 'female' ? 'Female' : 'Male'}</span></div>
+        <div className="rx-line"><span className="k">Weight</span><span className="v">{fmt(p.weightKg)} kg</span></div>
       </section>
-      <div className="rx-symbol" aria-hidden>℞</div>
-      <ol className="rx-items">
-        {rx.items.map((it) => (
-          <li key={it.id}>
-            <div className="rx-drug"><strong>{it.genericName}</strong> {it.productLabel}</div>
-            <div className="rx-disp">Dispense: {totalWords(it, data)}</div>
-            <div className="rx-sig"><span className="k">Sig:</span> {directions(it, data)}</div>
-            {it.note.trim() && <div className="rx-note">{it.note.trim()}</div>}
-          </li>
-        ))}
-      </ol>
+      <div className="rx-body">
+        <div className="rx-symbol" aria-hidden>R<span>x</span></div>
+        <ol className="rx-items">
+          {rx.items.map((it) => (
+            <li key={it.id}>
+              <div className="rx-drug"><strong>{it.genericName}</strong> <span className="rx-form">{it.productLabel}</span></div>
+              <div className="rx-sig"><span className="k">Sig:</span>{' '}<span>{directions(it, data)}</span></div>
+              <div className="rx-sig"><span className="k">Dispense:</span>{' '}<span>{totalWords(it, data)}</span></div>
+              {it.note.trim() && <div className="rx-note">{it.note.trim()}</div>}
+            </li>
+          ))}
+        </ol>
+      </div>
       {rx.validUntil && <p className="rx-valid">Antibiotic/anti-infective prescription: valid until {fmtDate(rx.validUntil)}.</p>}
       <footer className="rx-foot">
         <div className="rx-sign">

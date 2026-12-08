@@ -523,37 +523,3 @@ export function Review({ data, patient, drafts, doctor, book, onRemoveItem, onFi
 }
 
 // MARK: home
-
-export function Home({ doctor, drafts, patients, onNew, onContinue, onOpen }: {
-  doctor: Doctor | null
-  drafts: Draft[]
-  patients: Patient[]
-  onNew: () => void
-  onContinue: (patientId: string) => void
-  onOpen: (where: 'patients' | 'issued' | 'settings') => void
-}) {
-  const byPatient = [...new Set(drafts.map((d) => d.patientId))]
-  return (
-    <main className="wiz home">
-      <h1 className="wiz-q">{doctor?.fullName ? `Hello, ${doctor.fullName.split(' ')[0]}` : 'Hello'}</h1>
-      <motion.button type="button" className="primary-btn home-new" onClick={onNew} {...PRESS}>New prescription</motion.button>
-      {byPatient.length > 0 && (
-        <section className="home-continue">
-          <h2 className="label">Not finished</h2>
-          <div className="options">
-            {byPatient.map((id) => {
-              const p = patients.find((x) => x.id === id)
-              const n = drafts.filter((d) => d.patientId === id).reduce((a, d) => a + d.items.length, 0)
-              return <Choice key={id} label={p ? patientName(p) : 'Patient'} sub={`${n} medicine${n === 1 ? '' : 's'}`} onClick={() => onContinue(id)} />
-            })}
-          </div>
-        </section>
-      )}
-      <nav className="home-links" aria-label="More">
-        <button type="button" className="text-btn" onClick={() => onOpen('patients')}>Patients</button>
-        <button type="button" className="text-btn" onClick={() => onOpen('issued')}>Issued prescriptions</button>
-        <button type="button" className="text-btn" onClick={() => onOpen('settings')}>Settings</button>
-      </nav>
-    </main>
-  )
-}

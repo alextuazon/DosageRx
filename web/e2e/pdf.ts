@@ -15,10 +15,14 @@ function contentBytes(page: PDFPage): Buffer {
   return Buffer.concat(parts)
 }
 
-/** y of each text run, from "a b c d x y Tm" (pdf-lib positions every run with Tm). */
+/** y of each upright text run, from "a b c d x y Tm" (pdf-lib positions every run with Tm).
+ *  Rotated runs (the DRAFT/VOID marks and the diagonal watermark, b != 0) are skipped: they run
+ *  across the page edges on purpose. */
 export function textYs(page: PDFPage): number[] {
   const ops = contentBytes(page).toString('latin1')
-  return [...ops.matchAll(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) Tm/g)].map((m) => Number(m[6]))
+  return [...ops.matchAll(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) Tm/g)]
+    .filter((m) => Number(m[2]) === 0 && Number(m[3]) === 0)
+    .map((m) => Number(m[6]))
 }
 
 export async function loadPdf(path: string) {

@@ -49,7 +49,7 @@ export async function completeDoctorSetup(page: Page) {
 
 export const home = (page: Page) => page.getByRole('button', { name: 'Home', exact: true }).click()
 export const openFromHome = (page: Page, link: 'Patients' | 'Issued prescriptions' | 'Settings') =>
-  page.getByRole('navigation', { name: 'More' }).getByRole('button', { name: link, exact: true }).click()
+  page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: new RegExp(`^${link}\\b`) }).click()
 /** Go to Home, then to one of its links. */
 export async function goTo(page: Page, link: 'Patients' | 'Issued prescriptions' | 'Settings') {
   await home(page)
