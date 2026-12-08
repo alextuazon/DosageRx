@@ -17,6 +17,33 @@ async function fillMedicine(page: Page) {
   return sheet
 }
 
+test("the doctor's own medicine can be a fixed dose that ignores weight", async ({ page }) => {
+  await noShareSheet(page)
+  await createVault(page)
+  await completeDoctorSetup(page)
+  await newPatientViaWizard(page)
+
+  // test values only: 2.5 mg of a 5 mg per 1 mL liquid, once a day
+  await page.getByRole('button', { name: 'Add your own medicine' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add your own medicine' })
+  await sheet.getByRole('textbox', { name: 'Generic name' }).fill('Testamine')
+  await sheet.getByRole('textbox', { name: 'Strength (mg)' }).fill('5')
+  await sheet.getByRole('textbox', { name: 'per mL' }).fill('1')
+  await sheet.getByRole('radiogroup', { name: 'Dose' }).getByRole('radio', { name: 'Fixed mg' }).click()
+  await expect(sheet.getByRole('textbox', { name: /mg\/kg/ })).toHaveCount(0)
+  await sheet.getByRole('textbox', { name: 'mg per dose' }).fill('2.5')
+  await sheet.getByRole('radiogroup', { name: 'How often' }).getByRole('radio', { name: 'Daily' }).click()
+  await sheet.getByLabel('This is not a dangerous drug under RA 9165').check()
+  await sheet.getByRole('button', { name: 'Save medicine' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByLabel('Search medicines').fill('Testamine')
+  await page.getByRole('button', { name: /^Testamine/ }).click()
+  const dose = page.getByRole('region', { name: 'Dose' })
+  await expect(dose).toContainText('Give 0.5 mL')
+  await expect(dose).toContainText('once a day')
+})
+
 test("the doctor's own medicine works like any other, and dangerous drugs are refused", async ({ page }) => {
   await noShareSheet(page)
   await createVault(page)

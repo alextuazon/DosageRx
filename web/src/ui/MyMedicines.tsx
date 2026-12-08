@@ -17,14 +17,14 @@ const toNum = (s: string): number | null => {
 
 export function MedicineForm({ onSave, onDone }: { onSave: (i: CustomMedicineInput) => Promise<void>; onDone: () => void }) {
   const [f, setF] = useState(emptyCustomInput())
-  const [text, setText] = useState({ strengthMg: '', perMl: '', mgPerKg: '', maxDoseMg: '', maxDailyMg: '', days: '' })
+  const [text, setText] = useState({ strengthMg: '', perMl: '', mgPerKg: '', fixedMg: '', maxDoseMg: '', maxDailyMg: '', days: '' })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const set = <K extends keyof CustomMedicineInput>(k: K, v: CustomMedicineInput[K]) => setF((o) => ({ ...o, [k]: v }))
   const setNum = (k: keyof typeof text) => (v: string) => setText((o) => ({ ...o, [k]: v }))
   const input = (): CustomMedicineInput => ({
     ...f,
-    strengthMg: toNum(text.strengthMg), perMl: toNum(text.perMl), mgPerKg: toNum(text.mgPerKg),
+    strengthMg: toNum(text.strengthMg), perMl: toNum(text.perMl), mgPerKg: toNum(text.mgPerKg), fixedMg: toNum(text.fixedMg),
     maxDoseMg: toNum(text.maxDoseMg), maxDailyMg: toNum(text.maxDailyMg), days: toNum(text.days),
   })
   const save = async () => {
@@ -74,10 +74,14 @@ export function MedicineForm({ onSave, onDone }: { onSave: (i: CustomMedicineInp
       )}
       <div className="field wide">
         <span className="label">Dose</span>
-        <Segmented<CustomBasis> id="med-basis" label="Dose per" value={f.basis} onChange={(v) => set('basis', v)}
-          options={[{ value: 'dose', label: 'mg/kg per dose' }, { value: 'day', label: 'mg/kg per day' }]} />
+        <Segmented<CustomBasis> id="med-basis" label="Dose" value={f.basis} onChange={(v) => set('basis', v)}
+          options={[{ value: 'dose', label: 'mg/kg/dose' }, { value: 'day', label: 'mg/kg/day' }, { value: 'fixed', label: 'Fixed mg' }]} />
       </div>
-      <TextField label={f.basis === 'dose' ? 'mg/kg per dose' : 'mg/kg per day'} value={text.mgPerKg} onChange={setNum('mgPerKg')} inputMode="decimal" wide />
+      {f.basis === 'fixed' ? (
+        <TextField label="mg per dose" value={text.fixedMg} onChange={setNum('fixedMg')} inputMode="decimal" hint="The same for every weight" wide />
+      ) : (
+        <TextField label={f.basis === 'dose' ? 'mg/kg per dose' : 'mg/kg per day'} value={text.mgPerKg} onChange={setNum('mgPerKg')} inputMode="decimal" wide />
+      )}
       <div className="field wide">
         <span className="label">How often</span>
         <Segmented id="med-every" label="How often" value={String(f.intervalHours)} onChange={(v) => set('intervalHours', Number(v))}
@@ -130,7 +134,7 @@ export function MyMedicinesCard({ data, ids, onAdd, onRemove }: {
             <li key={drug!.id}>
               <div className="grow">
                 <div className="med-name">{drug!.genericName}</div>
-                <div className="sub">{product?.labelText}{rule ? ` · ${rule.dose.type === 'mg_per_kg_dose' ? `${rule.dose.mgPerKgDose.min} mg/kg/dose` : rule.dose.type === 'mg_per_kg_day' ? `${rule.dose.mgPerKgDay.min} mg/kg/day` : ''} ${rule.frequencyOptions[0]?.label ?? ''}` : ''}</div>
+                <div className="sub">{product?.labelText}{rule ? ` · ${rule.dose.type === 'mg_per_kg_dose' ? `${rule.dose.mgPerKgDose.min} mg/kg/dose` : rule.dose.type === 'mg_per_kg_day' ? `${rule.dose.mgPerKgDay.min} mg/kg/day` : rule.dose.type === 'fixed_age_band' ? `${rule.dose.bands[0]?.doseMg} mg` : ''} ${rule.frequencyOptions[0]?.label ?? ''}` : ''}</div>
               </div>
               {removing === drug!.id ? (
                 <span className="med-confirm">

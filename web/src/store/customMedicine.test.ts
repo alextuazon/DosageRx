@@ -46,6 +46,25 @@ describe("the doctor's own medicines", () => {
     expect(applyOverlay(base, addCustomMedicine(emptyOverlay(), m, 'John Doe', AT)).issues).toEqual([])
   })
 
+  it('builds a fixed dose that is the same for every weight', () => {
+    // test values only
+    const fixed: CustomMedicineInput = { ...syrup, genericName: 'Testamine', brandNames: '', isAntiInfective: false, strengthMg: 5, perMl: 1, basis: 'fixed', mgPerKg: null, fixedMg: 2.5, intervalHours: 24, maxDoseMg: null, days: null }
+    expect(customProblems(fixed)).toEqual([])
+    const m = buildCustomMedicine(fixed, 'John Doe', '2026-12-08', () => 'ef56')
+    expect(m.rule.dose).toEqual({ type: 'fixed_age_band', bands: [{ minAgeMonths: 0, maxAgeMonths: null, doseMg: 2.5 }] })
+    expect(m.rule.frequencyOptions[0]).toMatchObject({ label: 'once a day', dosesPerDay: 1 })
+    const merged = applyOverlay(base, addCustomMedicine(emptyOverlay(), m, 'John Doe', AT))
+    expect(merged.issues).toEqual([])
+    for (const [kg, months] of [[9, 12], [16, 60], [40, 150]]) {
+      const req = buildRequest(merged.data, patient(kg, months), m.rule.id, m.product.id)
+      const r = req && outcomeResult(calculate(req))
+      expect(r && quantityAmount(r.quantity)).toBe(0.5) // 2.5 mg of 5 mg/mL
+    }
+    expect(customProblems({ ...fixed, fixedMg: null })).toContain('Enter the dose in mg.')
+    expect(customProblems({ ...fixed, maxDoseMg: 2 })).toContain('The dose is more than the most per dose.')
+    expect(customProblems({ ...fixed, intervalHours: 12, maxDailyMg: 4 })).toContain('The dose times the doses a day is more than the most per day.')
+  })
+
   it('refuses dangerous drugs (RA 9165) by name and asks for the confirmation', () => {
     expect(dangerousMatch('Diazepam')).toBe('diazepam')
     expect(dangerousMatch('Paracetamol', 'Tylenol with Codeine')).toBe('codeine')

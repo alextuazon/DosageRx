@@ -10,7 +10,8 @@
 import { ValuesHash, type DoseRule, type Drug, type Product } from '../engine'
 
 export type CustomForm = 'liquid' | 'tablet' | 'capsule'
-export type CustomBasis = 'dose' | 'day'
+/** mg/kg per dose, mg/kg per day, or a fixed mg dose that does not depend on weight */
+export type CustomBasis = 'dose' | 'day' | 'fixed'
 export const INTERVALS = [4, 6, 8, 12, 24] as const
 
 export interface CustomMedicineInput {
@@ -23,8 +24,10 @@ export interface CustomMedicineInput {
   perMl: number | null
   scored: boolean
   basis: CustomBasis
-  /** mg/kg per dose or per day, as typed by the doctor */
+  /** mg/kg per dose or per day, as typed by the doctor (basis 'dose' or 'day') */
   mgPerKg: number | null
+  /** mg per dose, the same for every weight (basis 'fixed') */
+  fixedMg: number | null
   intervalHours: number
   maxDoseMg: number | null
   maxDailyMg: number | null
@@ -62,11 +65,16 @@ export function customProblems(i: CustomMedicineInput): string[] {
   if (bad) out.push(`${bad[0].toUpperCase()}${bad.slice(1)} is a dangerous drug (RA 9165) and cannot be e-prescribed.`)
   if (!pos(i.strengthMg)) out.push(i.form === 'liquid' ? 'Enter the mg in the bottle strength.' : `Enter the mg in one ${i.form}.`)
   if (i.form === 'liquid' && !pos(i.perMl)) out.push('Enter the mL in the bottle strength.')
-  if (!pos(i.mgPerKg)) out.push('Enter the dose in mg/kg.')
-  if (!(INTERVALS as readonly number[]).includes(i.intervalHours)) out.push('Choose how often.')
+  if (i.basis === 'fixed' ? !pos(i.fixedMg) : !pos(i.mgPerKg)) out.push(i.basis === 'fixed' ? 'Enter the dose in mg.' : 'Enter the dose in mg/kg.')
+  const often = (INTERVALS as readonly number[]).includes(i.intervalHours)
+  if (!often) out.push('Choose how often.')
   if (i.maxDoseMg != null && !pos(i.maxDoseMg)) out.push('The most per dose must be a positive number.')
   if (i.maxDailyMg != null && !pos(i.maxDailyMg)) out.push('The most per day must be a positive number.')
   if (pos(i.maxDoseMg) && pos(i.maxDailyMg) && i.maxDoseMg > i.maxDailyMg) out.push('The most per dose cannot be more than the most per day.')
+  if (i.basis === 'fixed' && pos(i.fixedMg)) {
+    if (pos(i.maxDoseMg) && i.fixedMg > i.maxDoseMg) out.push('The dose is more than the most per dose.')
+    if (often && pos(i.maxDailyMg) && i.fixedMg * (24 / i.intervalHours) > i.maxDailyMg) out.push('The dose times the doses a day is more than the most per day.')
+  }
   if (i.days != null && !(Number.isInteger(i.days) && i.days > 0 && i.days <= 90)) out.push('Days must be a whole number from 1 to 90.')
   if (!i.notDangerous) out.push('Confirm it is not a dangerous drug.')
   return out
@@ -107,7 +115,6 @@ export function buildCustomMedicine(i: CustomMedicineInput, doctorName: string, 
   }
   product.verification = verified(ValuesHash.product(product))
 
-  const v = i.mgPerKg as number
   const h = i.intervalHours
   const maxDoseMg = pos(i.maxDoseMg) ? i.maxDoseMg : null
   const maxDailyMg = pos(i.maxDailyMg) ? i.maxDailyMg : null
@@ -117,7 +124,12 @@ export function buildCustomMedicine(i: CustomMedicineInput, doctorName: string, 
   ]
   const rule: DoseRule = {
     id: `${id}-usual`, drugId: id, indication: 'Usual dose',
-    dose: i.basis === 'dose' ? { type: 'mg_per_kg_dose', mgPerKgDose: { min: v, max: v } } : { type: 'mg_per_kg_day', mgPerKgDay: { min: v, max: v } },
+    dose: i.basis === 'fixed'
+      // a fixed dose is one age band covering every age
+      ? { type: 'fixed_age_band', bands: [{ minAgeMonths: 0, maxAgeMonths: null, doseMg: i.fixedMg as number }] }
+      : i.basis === 'dose'
+        ? { type: 'mg_per_kg_dose', mgPerKgDose: { min: i.mgPerKg as number, max: i.mgPerKg as number } }
+        : { type: 'mg_per_kg_day', mgPerKgDay: { min: i.mgPerKg as number, max: i.mgPerKg as number } },
     frequencyOptions: [{ label: h === 24 ? 'once a day' : `every ${h} hours`, dosesPerDay: 24 / h, intervalHours: { min: h, max: h } }],
     maxDoseMg, maxDailyMg, maxMgPerKgDay: null, adultMaxDoseMg: null, adultMaxDailyMg: null, clavulanateLimit: null,
     minAgeMonths: null, maxAgeMonths: null, minWeightKg: null, maxWeightKg: null, ageWarnings: [],
@@ -132,5 +144,5 @@ export function buildCustomMedicine(i: CustomMedicineInput, doctorName: string, 
 
 export const emptyCustomInput = (): CustomMedicineInput => ({
   genericName: '', brandNames: '', isAntiInfective: false, form: 'liquid', strengthMg: null, perMl: null, scored: false,
-  basis: 'dose', mgPerKg: null, intervalHours: 0, maxDoseMg: null, maxDailyMg: null, days: null, notDangerous: false,
+  basis: 'dose', mgPerKg: null, fixedMg: null, intervalHours: 0, maxDoseMg: null, maxDailyMg: null, days: null, notDangerous: false,
 })

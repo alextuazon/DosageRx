@@ -97,7 +97,7 @@ data and the Face ID passkey behind on the old one.
 
 ## The doctor's own medicines (2026-12-08)
 
-- "Add your own medicine" under the medicine search, or Settings → Your medicines. The doctor types every value: generic name, brands, antibiotic or not, liquid/tablet/capsule and strength, mg/kg per dose or per day, how often (4, 6, 8, 12 h or daily), and optional most per dose, most per day and usual days. Nothing is pre-filled.
+- "Add your own medicine" under the medicine search, or Settings → Your medicines. The doctor types every value: generic name, brands, antibiotic or not, liquid/tablet/capsule and strength, the dose as mg/kg per dose, mg/kg per day or a fixed mg dose (the same for every weight, for medicines not dosed by weight; stored as one `fixed_age_band` covering all ages), how often (4, 6, 8, 12 h or daily), and optional most per dose, most per day and usual days. Nothing is pre-filled.
 - Saved as a normal drug, product and dose rule (`src/store/customMedicine.ts`) in the overlay, encrypted in the vault and in backups. They pass the same data check, are marked verified by the doctor who entered them, and carry TODOs for the values not asked (renal clearance, FDA registration, age limits, missing maximums).
 - Dangerous drugs (RA 9165) are refused by name (`DANGEROUS` list, matched by word in the generic and brand names), and the doctor must tick "This is not a dangerous drug under RA 9165".
 - Removing one changes no draft or issued prescription: each prescription line keeps its own copy of the medicine, strength and dose.
