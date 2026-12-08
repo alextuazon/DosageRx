@@ -142,8 +142,16 @@ function amountWords(amount: number, liquid: boolean, form: ProductForm | null):
   return `${fmt(amount)} ${amount <= 1 ? name : `${name}s`}`
 }
 
+type ItemProduct = Pick<RxItem, 'productId' | 'productLabel'>
+
+function itemForm(i: ItemProduct, f?: DrugDataFile): ProductForm | null {
+  // Older prescriptions already freeze the product label, even after a custom product is removed.
+  if (/\bcap(?:sule)?s?$/i.test(i.productLabel.trim())) return 'capsule'
+  return f ? Lookup.product(f, i.productId)?.form ?? null : null
+}
+
 export const doseWords = (i: RxItem, f?: DrugDataFile): string => {
-  const form = f ? (Lookup.product(f, i.productId)?.form ?? null) : null
+  const form = itemForm(i, f)
   return `${amountWords(i.doseAmount, i.liquid, form)} (${fmt(i.doseMg)} mg${i.strengthBasis && i.strengthBasis.toLowerCase() !== i.genericName.toLowerCase() ? ` ${i.strengthBasis}` : ''})`
 }
 
@@ -153,10 +161,9 @@ export function directions(i: RxItem, f?: DrugDataFile): string {
   return `Give ${doseWords(i, f)} by mouth ${i.frequencyLabel}${days}.`
 }
 
-export const totalWords = (i: RxItem, f?: DrugDataFile): string => {
+export const totalWords = (i: ItemProduct & Pick<RxItem, 'totalQuantity' | 'liquid'>, f?: DrugDataFile): string => {
   if (i.totalQuantity == null) return '—'
-  const form = f ? (Lookup.product(f, i.productId)?.form ?? null) : null
-  return amountWords(i.totalQuantity, i.liquid, form)
+  return amountWords(i.totalQuantity, i.liquid, itemForm(i, f))
 }
 
 /** Dose × doses per day × days, rounded UP (whole mL, whole tablets). null without a duration. */

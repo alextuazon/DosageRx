@@ -1,5 +1,5 @@
 // Shared UI pieces: text fields, bottom sheet, passcode prompt, segmented control.
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 /** One easing curve and a few durations for the whole app. */
@@ -47,31 +47,32 @@ export function Segmented<T extends string>({ options, value, onChange, id, labe
   )
 }
 
-/** Bottom sheet over a dimmed page. Slides up; with Reduce Motion it fades. */
+/** Native modal: the browser moves focus inside, makes the page inert, and handles Escape. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    const dialog = ref.current
+    if (!open || !dialog) return
+    dialog.showModal()
+    return () => dialog.close()
+  }, [open])
+  if (!open) return null
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div key="scrim" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose}>
-          <motion.div className="sheet" role="dialog" aria-modal="true" aria-label={title}
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 420, damping: 42 }}
-            onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-grip" aria-hidden />
-            <div className="sheet-head">
-              <h2>{title}</h2>
-              <button type="button" className="text-btn" onClick={onClose}>Close</button>
-            </div>
-            {children}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <dialog ref={ref} className="sheet" aria-labelledby={titleId}
+      onCancel={(e) => { e.preventDefault(); onClose() }}
+      onClick={(e) => {
+        if (e.target !== e.currentTarget) return
+        const r = e.currentTarget.getBoundingClientRect()
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose()
+      }}>
+      <div className="sheet-grip" aria-hidden />
+      <div className="sheet-head">
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" className="text-btn" onClick={onClose}>Close</button>
+      </div>
+      {children}
+    </dialog>
   )
 }
 

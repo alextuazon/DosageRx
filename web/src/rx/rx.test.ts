@@ -17,6 +17,7 @@ import {
   needsOverrideReason,
   patientMatch,
   suggestedTotal,
+  totalWords,
   verificationCode,
 } from './rules'
 import { DraftSchema, RxItemSchema, RxSchema, type Draft, type LogEntry, type RxItem } from './types'
@@ -102,6 +103,13 @@ describe('items', () => {
     expect(it.calc).toMatchObject({ weightKg: 12, chosenValue: 15, overrideReason: null })
     expect(directions(it, f)).toBe('Give 7.5 mL (180 mg) by mouth every 6 hours (max 4 doses in 24 h).')
     expect(RxItemSchema.parse(it)).toBeTruthy()
+  })
+
+  it('keeps the capsule unit in saved prescriptions when the product is removed', () => {
+    const it = { ...paraItem(), productId: 'my-removed-product', productLabel: '100 mg capsule',
+      liquid: false, doseAmount: 1, doseMg: 100, strengthBasis: 'paracetamol', totalQuantity: 7 }
+    expect(directions(it, f)).toContain('Give 1 capsule (100 mg)')
+    expect(totalWords(it, f)).toBe('7 capsules')
   })
 
   it('an edited dose no longer needs a written reason; one given is kept with the item', () => {

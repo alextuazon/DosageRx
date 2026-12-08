@@ -14,7 +14,6 @@ export function syringeSize(ml: number): number | null {
 
 /** Horizontal oral syringe: tip on the left, plunger on the right, liquid filled to `ml`. */
 export function OralSyringe({ ml }: { ml: number }) {
-  const reduce = useReducedMotion()
   const cap = syringeSize(ml)
   if (cap == null) return null
   const X0 = 46 // zero mark (the tip end of the barrel)
@@ -28,7 +27,6 @@ export function OralSyringe({ ml }: { ml: number }) {
     ticks.push({ x: at(v), major, label: major ? String(v) : undefined })
   }
   const end = at(ml)
-  const t = { duration: reduce ? 0 : 0.6, ease: EASE }
   return (
     <svg className="syringe" viewBox="0 0 340 84" role="img" aria-label={`Oral syringe filled to ${ml} mL of ${cap} mL`}>
       {/* tip */}
@@ -36,7 +34,7 @@ export function OralSyringe({ ml }: { ml: number }) {
       {/* barrel */}
       <rect x="44" y="24" width="248" height="36" rx="8" fill="#fff" stroke="#d4d4d8" strokeWidth="1.5" />
       {/* liquid */}
-      <motion.rect x={X0} y="26" height="32" rx="6" fill="#cfe0d5" initial={false} animate={{ width: Math.max(0, end - X0) }} transition={t} />
+      <rect x={X0} y="26" width={end - X0} height="32" rx="6" fill="#cfe0d5" />
       {/* scale */}
       {ticks.map((k, i) => (
         <g key={i}>
@@ -45,10 +43,10 @@ export function OralSyringe({ ml }: { ml: number }) {
         </g>
       ))}
       {/* plunger: stopper at the dose mark, rod running out past the edge (pulled back) */}
-      <motion.g initial={false} animate={{ x: end - X0 }} transition={t}>
+      <g transform={`translate(${end - X0} 0)`}>
         <rect x={X0 - 2} y="25" width="8" height="34" rx="2" fill="#1f4d3b" />
         <rect x={X0 + 6} y="38" width="400" height="8" rx="3" fill="#e4e4e7" />
-      </motion.g>
+      </g>
       {/* flange */}
       <rect x="290" y="16" width="6" height="52" rx="3" fill="#d4d4d8" />
       <text x={X0} y="78" fontSize="10" fill="#737373" fontFamily="inherit">{cap} mL syringe</text>
@@ -73,13 +71,14 @@ export function TickProgress({ value }: { value: number }) {
   )
 }
 
-/** A tick that draws itself, for "saved" and "issued". */
-export function DrawCheck({ size = 18 }: { size?: number }) {
-  const reduce = useReducedMotion()
+/** A tick that draws itself, for "saved" and "issued". `draw={false}` shows it already drawn. */
+export function DrawCheck({ size = 18, draw = true }: { size?: number; draw?: boolean }) {
+  const still = useReducedMotion() || !draw
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="draw-check">
       <motion.path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-        initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduce ? 0 : 0.4, ease: EASE, delay: 0.1 }} />
+        initial={still ? false : { pathLength: 0 }} animate={{ pathLength: 1 }}
+        transition={still ? { duration: 0 } : { duration: 0.3, ease: EASE }} />
     </svg>
   )
 }

@@ -91,9 +91,9 @@ data and the Face ID passkey behind on the old one.
 - Colour: one forest-green accent (`#1f4d3b`) on neutral greys (`#fafafa` page, white cards, `#f4f4f5` fields). Tokens are at the top of `src/styles.css`. Icons and `theme_color` use the same green.
 - Type: Figtree for the interface, Newsreader for questions, the date and the dose. Both are bundled with `@fontsource` and precached, so they work offline. Weights stay at 400–600.
 - Icons: `lucide-react`, 18 px, stroke 1.5 (`IC` in `src/ui/common.tsx`).
-- Dose screen: an oral syringe (1, 3, 5 or 10 mL) fills to the dose and the mL number counts up (`src/ui/doseVisuals.tsx`). No syringe above 10 mL.
-- Wizard progress is a strip of mL ticks under the top row. It is the only place that detail is used.
-- Motion: one easing curve (`EASE`), 0.97 press, 8 px rise for entrances, 16 px screen slides that follow the direction (back slides the other way). An issued prescription rises in with a tick that draws itself. All motion honours Reduce Motion (opacity only, or none).
+- Design and test new motion for taps on iPhone Safari and Android Chrome first. Validate both system motion preferences. Hover and desktop-only effects have lower priority.
+- Dose screen: the amount and the oral syringe (1, 3, 5 or 10 mL) update together. No syringe above 10 mL.
+- The prescription wizard shows Patient, Medicine, and Review. A check draws when a stage is completed, a medicine is saved, or a prescription is issued. With Reduce Motion on, checks appear immediately. The tick scale is used in doctor setup.
 
 ## The doctor's own medicines (2026-12-08)
 

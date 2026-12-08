@@ -8,14 +8,14 @@
 // with the item (autoConfirm), and only "not for this age"-type blocks and a dose over the
 // maximum are shown, each as one plain line.
 
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, ClipboardCheck, Info, Pill, Plus, Search, UserRound } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { fmt, isLiquid, quantityAmount, unitName, type DrugDataFile } from '../engine'
-import { directions, finalizeCheck, totalWords } from '../rx/rules'
+import { directions, finalizeCheck, suggestedTotal, totalWords } from '../rx/rules'
 import type { Draft, Rx } from '../rx/types'
 import { autoConfirm, chooseDrug, chooseRule, emptyState, number, setInput, view, withPatient, type ScreenState } from '../screen/state'
-import { ageFromBirthDate, isValidDate, todayISO } from '../store/age'
+import { ageFromBirthDate, isValidDate, shortDate, todayISO } from '../store/age'
 import { latestWeight, patientName, type Doctor, type Patient } from '../store/types'
 import type { RxBook } from '../store/vault'
 import type { CustomMedicineInput } from '../store/customMedicine'
@@ -27,10 +27,33 @@ import { SignaturePad } from './SignaturePad'
 
 // MARK: layout
 
-/** Where the current screen sits in its group of questions (0..1), and whether we came back. */
-const Flow = createContext<{ progress: number | null; back: boolean }>({ progress: null, back: false })
-const PATIENT_STEPS = ['who', 'name', 'birth', 'sex', 'address', 'consent', 'weight']
-const MEDICINE_STEPS = ['drug', 'indication', 'product', 'dose', 'days', 'more']
+type Stage = 'Patient' | 'Medicine' | 'Review'
+
+const Flow = createContext<{
+  progress?: number | null
+  stage?: Stage
+  context?: string
+  /** True on the first screen of a new stage: the stage just finished draws its check. */
+  justAdvanced?: boolean
+  back: boolean
+}>({ back: false })
+
+const STAGES = [{ label: 'Patient', Icon: UserRound }, { label: 'Medicine', Icon: Pill }, { label: 'Review', Icon: ClipboardCheck }] as const
+
+/** Finished stages show a check; only the one that just finished draws it, once. */
+function PrescriptionProgress({ current, justAdvanced = false }: { current: Stage; justAdvanced?: boolean }) {
+  const at = STAGES.findIndex((s) => s.label === current)
+  return (
+    <ol role="list" className="prescription-progress" aria-label="Prescription progress">
+      {STAGES.map(({ label, Icon }, i) => (
+        <li key={label} aria-current={i === at ? 'step' : undefined} className={i < at ? 'done' : undefined}>
+          {i < at ? <DrawCheck draw={justAdvanced && i === at - 1} /> : <Icon {...IC} />}{label}{i < at && <span className="sr-only"> (done)</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 const DOCTOR_STEPS = ['name', 'license', 'clinic', 'signature']
 function progressOf(order: string[], step: string) {
   const i = order.indexOf(step)
@@ -47,8 +70,10 @@ function useBack(pos: number) {
   return back
 }
 
-function Screen({ phase, title, sub, children, onBack, next, nextLabel = 'Next', canNext = true, busy }: {
+function Screen({ phase, mark, title, sub, children, onBack, next, nextLabel = 'Next', canNext = true, busy }: {
   phase?: string
+  /** Shown above the title, outside the heading. */
+  mark?: ReactNode
   title: string
   sub?: string
   children?: ReactNode
@@ -61,22 +86,35 @@ function Screen({ phase, title, sub, children, onBack, next, nextLabel = 'Next',
   const reduce = useReducedMotion()
   const flow = useContext(Flow)
   const dx = reduce ? 0 : flow.back ? -16 : 16
+  const heading = useRef<HTMLHeadingElement>(null)
+  // Read once on mount, so a screen fading out never starts the draw.
+  const [justAdvanced] = useState(!!flow.justAdvanced)
+  useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [title])
   return (
     <motion.main key={title} className="wiz" initial={{ opacity: 0, x: dx }} animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -dx / 2, transition: { duration: 0.12, ease: EASE } }} transition={{ duration: 0.3, ease: EASE }}>
       <div className="wiz-top">
-        {onBack ? <button type="button" className="text-btn back-btn" onClick={onBack}><ChevronLeft {...IC} />Back</button> : <span />}
+        {onBack ? <button type="button" className="text-btn back-btn" onClick={onBack} disabled={busy}><ChevronLeft {...IC} />Back</button> : <span />}
         {phase && <span className="wiz-phase">{phase}</span>}
+        {flow.context && <span className="wiz-phase wiz-context"><UserRound {...IC} />{flow.context}</span>}
       </div>
+      {flow.stage && <PrescriptionProgress current={flow.stage} justAdvanced={justAdvanced} />}
       {flow.progress != null && <TickProgress value={flow.progress} />}
-      <h1 className="wiz-q">{title}</h1>
-      {sub && <p className="wiz-sub">{sub}</p>}
-      <div className="wiz-body">{children}</div>
-      {next && (
-        <div className="wiz-actions">
-          <motion.button type="button" className="primary-btn" disabled={!canNext || busy} onClick={next} {...PRESS}>{busy ? 'Saving…' : nextLabel}</motion.button>
-        </div>
-      )}
+      <div className="wiz-heading">
+        {mark}
+        <h1 ref={heading} tabIndex={-1} className="wiz-q">{title}</h1>
+        {sub && <p className="wiz-sub">{sub}</p>}
+      </div>
+      {next ? (
+        <form className="wiz-form" onSubmit={(e) => { e.preventDefault(); if (canNext && !busy) next() }}>
+          <div className="wiz-body">{children}</div>
+          <div className="wiz-actions">
+            <motion.button type="submit" className="primary-btn" disabled={!canNext || busy} {...PRESS}>
+              {busy ? 'Saving…' : nextLabel}{!busy && <ArrowRight {...IC} />}
+            </motion.button>
+          </div>
+        </form>
+      ) : <div className="wiz-body">{children}</div>}
     </motion.main>
   )
 }
@@ -97,9 +135,9 @@ function Field({ label, value, onChange, type = 'text', inputMode, placeholder, 
   )
 }
 
-function Choice({ label, sub, onClick, pressed }: { label: string; sub?: string; onClick: () => void; pressed?: boolean }) {
+function Choice({ label, sub, onClick, pressed, disabled }: { label: string; sub?: string; onClick: () => void; pressed?: boolean; disabled?: boolean }) {
   return (
-    <motion.button type="button" className="option wiz-choice" aria-pressed={pressed} onClick={onClick} {...PRESS}>
+    <motion.button type="button" className="option wiz-choice" aria-pressed={pressed} disabled={disabled} onClick={onClick} {...PRESS}>
       <span className="grow">
         <span className="wiz-choice-label">{label}</span>
         {sub && <span className="sub">{sub}</span>}
@@ -122,6 +160,7 @@ export function DoctorSetup({ doctor, onSave, onSkip }: { doctor: Doctor | null;
     updatedAt: new Date().toISOString(),
   })
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof Doctor>(k: K, v: Doctor[K]) => setD((x) => ({ ...x, [k]: v }))
   const phase = 'Your details (printed on prescriptions)'
   const skip = <button type="button" className="text-btn wiz-skip" onClick={onSkip}>Do this later</button>
@@ -130,21 +169,21 @@ export function DoctorSetup({ doctor, onSave, onSkip }: { doctor: Doctor | null;
     <AnimatePresence mode="wait">
       {step === 'name' && (
         <Screen phase={phase} title="What is your name?" next={() => setStep('license')} canNext={!!d.fullName.trim()}>
-          <Field label="Full name" value={d.fullName} onChange={(v) => set('fullName', v)} placeholder="As on your PRC ID" autoFocus />
+          <Field label="Full name" value={d.fullName} onChange={(v) => set('fullName', v)} placeholder="As on your PRC ID" />
           <Field label="Credentials" value={d.credentials} onChange={(v) => set('credentials', v)} placeholder="MD, FPPS" />
           {skip}
         </Screen>
       )}
       {step === 'license' && (
         <Screen phase={phase} title="Your licence numbers" onBack={() => setStep('name')} next={() => setStep('clinic')} canNext={!!d.prcLicenseNo.trim()}>
-          <Field label="PRC license no." value={d.prcLicenseNo} onChange={(v) => set('prcLicenseNo', v)} inputMode="numeric" autoFocus />
+          <Field label="PRC license no." value={d.prcLicenseNo} onChange={(v) => set('prcLicenseNo', v)} inputMode="numeric" />
           <Field label="PTR no." value={d.ptrNo} onChange={(v) => set('ptrNo', v)} />
           <Field label="S2 license no. (if any)" value={d.s2LicenseNo} onChange={(v) => set('s2LicenseNo', v)} />
         </Screen>
       )}
       {step === 'clinic' && (
         <Screen phase={phase} title="Your clinic" onBack={() => setStep('license')} next={() => setStep('signature')} canNext={!!(d.clinicAddress.trim() && d.contact.trim())}>
-          <Field label="Clinic name" value={d.clinicName} onChange={(v) => set('clinicName', v)} autoFocus />
+          <Field label="Clinic name" value={d.clinicName} onChange={(v) => set('clinicName', v)} />
           <Field label="Clinic address" value={d.clinicAddress} onChange={(v) => set('clinicAddress', v)} />
           <Field label="Clinic contact" value={d.contact} onChange={(v) => set('contact', v)} inputMode="numeric" />
         </Screen>
@@ -152,8 +191,15 @@ export function DoctorSetup({ doctor, onSave, onSkip }: { doctor: Doctor | null;
       {step === 'signature' && (
         <Screen phase={phase} title="Sign here" sub="Draw your signature with your finger." onBack={() => setStep('clinic')} nextLabel="Save" busy={busy}
           canNext={!!d.signaturePng}
-          next={async () => { setBusy(true); try { await onSave({ ...d, updatedAt: new Date().toISOString() }) } finally { setBusy(false) } }}>
+          next={async () => {
+            setBusy(true)
+            setError(null)
+            try { await onSave({ ...d, updatedAt: new Date().toISOString() }) }
+            catch { setError('Could not save your details. Try again.') }
+            finally { setBusy(false) }
+          }}>
           <SignaturePad value={d.signaturePng} onChange={(png) => set('signaturePng', png)} />
+          {error && <p className="error-text" role="alert">{error}</p>}
         </Screen>
       )}
     </AnimatePresence>
@@ -184,13 +230,22 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
   const [steps, setSteps] = useState<Step[]>([startPatient ? startAt : 'who'])
   const step = steps[steps.length - 1]
   const cameBack = useBack(steps.length)
-  const go = (s: Step) => { setSteps((x) => [...x, s]); window.scrollTo({ top: 0 }) }
-  const back = () => (steps.length > 1 ? setSteps((x) => x.slice(0, -1)) : onExit())
+  const go = (s: Step) => { setError(null); setSteps((x) => [...x, s]); window.scrollTo({ top: 0 }) }
+  const back = () => {
+    if (busy) return
+    setError(null)
+    if (steps.length > 1) { setSteps((x) => x.slice(0, -1)); window.scrollTo({ top: 0 }) }
+    else onExit()
+  }
   const [patient, setPatient] = useState<Patient | null>(startPatient)
   const [np, setNp] = useState<NewPatient>({ lastName: '', firstName: '', middleName: '', birthDate: '', sex: null, address: '' })
-  const [query, setQuery] = useState('')
+  const [patientQuery, setPatientQuery] = useState('')
+  const [medicineQuery, setMedicineQuery] = useState('')
   const [addingMed, setAddingMed] = useState(false)
-  const [weightText, setWeightText] = useState(() => (startPatient && latestWeight(startPatient) ? fmt(latestWeight(startPatient)!.kg) : ''))
+  const [weightText, setWeightText] = useState(() => {
+    const w = startPatient ? latestWeight(startPatient) : null
+    return w?.date === today ? String(w.kg) : ''
+  })
   const [calc, setCalc] = useState<ScreenState>(() => (startPatient ? withPatient(data, emptyState, startPatient, today) : emptyState))
   const [changing, setChanging] = useState(false)
   const [daysText, setDaysText] = useState('')
@@ -199,20 +254,32 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
   const [added, setAdded] = useState<{ name: string; note: string | null } | null>(null)
   const v = useMemo(() => view(data, calc), [data, calc])
   const first = patient?.firstName || np.firstName || 'the child'
-  const P = 'Patient'
-  const M = patient ? `Medicine for ${patient.firstName}` : 'Medicine'
+  const stage = ['who', 'name', 'birth', 'sex', 'address', 'consent', 'weight'].includes(step) ? 'Patient' : 'Medicine'
+  const w = patient ? latestWeight(patient) : null
+  const context = stage === 'Medicine' && patient ? `${patient.firstName} ${patient.lastName} · ${weightText} kg` : undefined
+  // The step where the stage last moved forward (Patient to Medicine); going back clears it.
+  const [prevStage, setPrevStage] = useState(stage)
+  const [advancedAt, setAdvancedAt] = useState<Step | null>(null)
+  if (stage !== prevStage) {
+    setPrevStage(stage)
+    setAdvancedAt(stage === 'Medicine' ? step : null)
+  }
 
   const shownPatients = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return q ? patients.filter((p) => `${p.lastName} ${p.firstName} ${p.middleName}`.toLowerCase().includes(q)) : patients
-  }, [patients, query])
+    const words = patientQuery.toLowerCase().split(/[\s,]+/).filter(Boolean)
+    return patients.filter((p) => {
+      const name = [p.firstName, p.middleName, p.lastName].join(' ').toLowerCase()
+      return words.every((word) => name.includes(word))
+    })
+  }, [patients, patientQuery])
+  const medicineHits = useMemo(() => view(data, setInput(calc, 'query', medicineQuery)).hits, [data, calc, medicineQuery])
 
   const age = isValidDate(np.birthDate) ? ageFromBirthDate(np.birthDate, today) : null
 
   const pickPatient = (p: Patient) => {
     setPatient(p)
     const w = latestWeight(p)
-    setWeightText(w ? fmt(w.kg) : '')
+    setWeightText(w?.date === today ? String(w.kg) : '')
     go('weight')
   }
 
@@ -228,7 +295,8 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
       await onSavePatient(p)
       setPatient(p)
       setWeightText('')
-      go('weight')
+      setSteps(['who', 'weight'])
+      window.scrollTo({ top: 0 })
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -243,24 +311,27 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
     try {
       let p = patient
       const w = latestWeight(p)
-      // The prescription weight must be the recorded weight: record today's weight if it changed.
-      if (!w || w.kg !== kg) {
+      // A measurement recorded on a previous day never fills in today's weight.
+      if (w?.date !== today || w.kg !== kg) {
         p = { ...p, weights: [...p.weights.filter((x) => x.date !== today), { date: today, kg }], updatedAt: new Date().toISOString() }
         await onSavePatient(p)
         setPatient(p)
       }
-      setCalc((c) => withPatient(data, c, p, today))
+      setCalc(withPatient(data, emptyState, p, today))
+      setMedicineQuery('')
       go('drug')
+    } catch {
+      setError("Could not save today's weight. Try again.")
     } finally {
       setBusy(false)
     }
   }
 
   const pickDrug = (id: string) => {
-    const s = chooseDrug(data, { ...calc, inputs: { ...calc.inputs, drugId: null, ruleId: null, productId: null } }, id)
+    if (!patient) return
+    const s = chooseDrug(data, withPatient(data, emptyState, patient, today), id)
     setCalc(s)
     setChanging(false)
-    setQuery('')
     const vs = view(data, s)
     // a rule already chosen (only one, or the one for the child's age) skips the question
     if (vs.rules.length > 1 && !s.inputs.ruleId) return go('indication')
@@ -299,7 +370,12 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
 
   const days = number(daysText)
   const daysOk = days != null && Number.isInteger(days) && days >= 1 && days <= 90
-  const totalPreview = r && daysOk ? Math.ceil(quantityAmount(r.quantity) * r.dosesPerDay * days! - 1e-9) : null
+  const totalPreview = v.confirmed && daysOk ? totalWords({
+    totalQuantity: suggestedTotal({ doseAmount: v.confirmed.finalQuantity, dosesPerDay: v.confirmed.calculated.dosesPerDay, durationDays: days, liquid: v.confirmed.calculated.quantity.kind === 'volume' }),
+    productId: v.confirmed.calculated.productId,
+    productLabel: v.product?.labelText ?? '',
+    liquid: v.confirmed.calculated.quantity.kind === 'volume',
+  }, data) : null
 
   const add = async () => {
     if (!patient || !daysOk) return
@@ -310,6 +386,8 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
       if (!res.ok) return setError(res.message)
       setAdded({ name: v.drug?.genericName ?? 'Medicine', note: res.note })
       go('more')
+    } catch {
+      setError('Could not save this medicine. Try again.')
     } finally {
       setBusy(false)
     }
@@ -318,22 +396,30 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
   const another = () => {
     if (!patient) return
     setCalc(withPatient(data, emptyState, patient, today))
+    setMedicineQuery('')
     setSteps(['drug'])
+    window.scrollTo({ top: 0 })
   }
 
-  const flow = { progress: progressOf(PATIENT_STEPS.includes(step) ? PATIENT_STEPS : MEDICINE_STEPS, step), back: cameBack }
+  const flow = { stage, context, justAdvanced: advancedAt === step, back: cameBack } as const
   return (
     <Flow.Provider value={flow}>
     <AnimatePresence mode="wait">
       {step === 'who' && (
-        <Screen phase={P} title="Who is the patient?" onBack={back}>
-          <motion.button type="button" className="primary-btn" onClick={() => go('name')} {...PRESS}><Plus {...IC} />New patient</motion.button>
+        <Screen title="Who is the patient?" onBack={back}>
+          <motion.button type="button" className={patients.length ? 'secondary-btn wizard-new' : 'primary-btn wizard-new'}
+            onClick={() => {
+              setNp({ lastName: '', firstName: '', middleName: '', birthDate: '', sex: null, address: '' })
+              go('name')
+            }} {...PRESS}><Plus {...IC} />New patient</motion.button>
           {patients.length > 0 && (
             <>
-              <div className="input-wrap" style={{ marginTop: 16 }}>
-                <input aria-label="Search patients" placeholder="Search saved patients" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <div className="input-wrap wiz-search">
+                <Search {...IC} className="search-icon" />
+                <input type="search" aria-label="Search patients" placeholder="Search saved patients" value={patientQuery} onChange={(e) => setPatientQuery(e.target.value)} />
               </div>
-              <div className="options" style={{ marginTop: 10 }}>
+              <div className="options">
+                {shownPatients.length === 0 && <p className="wiz-note" role="status">No patients match your search.</p>}
                 {shownPatients.map((p) => {
                   const a = ageFromBirthDate(p.birthDate, today)
                   return <Choice key={p.id} label={patientName(p)} sub={a ? `${a.years} y ${a.months} mo` : undefined} onClick={() => pickPatient(p)} />
@@ -344,14 +430,14 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
         </Screen>
       )}
       {step === 'name' && (
-        <Screen phase={P} title="What is the child's name?" onBack={back} next={() => go('birth')} canNext={!!(np.lastName.trim() && np.firstName.trim())}>
-          <Field label="First name" value={np.firstName} onChange={(x) => setNp({ ...np, firstName: x })} autoFocus />
+        <Screen title="What is the child's name?" onBack={back} next={() => go('birth')} canNext={!!(np.lastName.trim() && np.firstName.trim())}>
+          <Field label="First name" value={np.firstName} onChange={(x) => setNp({ ...np, firstName: x })} />
           <Field label="Last name" value={np.lastName} onChange={(x) => setNp({ ...np, lastName: x })} />
           <Field label="Middle name (optional)" value={np.middleName} onChange={(x) => setNp({ ...np, middleName: x })} />
         </Screen>
       )}
       {step === 'birth' && (
-        <Screen phase={P} title={`When was ${first} born?`} onBack={back} next={() => go('sex')} canNext={!!age && age.years < 18}>
+        <Screen title={`When was ${first} born?`} onBack={back} next={() => go('sex')} canNext={!!age && age.years < 18}>
           <Field label="Birth date" type="date" value={np.birthDate} onChange={(x) => setNp({ ...np, birthDate: x })} />
           {age && age.years < 18 && <p className="wiz-note">{age.years} y {age.months} mo</p>}
           {age && age.years >= 18 && <p className="wiz-note">DosageRx is for children under 18.</p>}
@@ -359,7 +445,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
         </Screen>
       )}
       {step === 'sex' && (
-        <Screen phase={P} title={`Is ${first} a girl or a boy?`} onBack={back}>
+        <Screen title={`Is ${first} a girl or a boy?`} onBack={back}>
           <div className="options">
             <Choice label="Girl" pressed={np.sex === 'female'} onClick={() => { setNp({ ...np, sex: 'female' }); go('address') }} />
             <Choice label="Boy" pressed={np.sex === 'male'} onClick={() => { setNp({ ...np, sex: 'male' }); go('address') }} />
@@ -367,33 +453,37 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
         </Screen>
       )}
       {step === 'address' && (
-        <Screen phase={P} title={`Where does ${first} live?`} sub="City or municipality is enough." onBack={back} next={() => go('consent')} canNext={!!np.address.trim()}>
-          <Field label="Address" value={np.address} onChange={(x) => setNp({ ...np, address: x })} autoFocus />
+        <Screen title={`Where does ${first} live?`} sub="City or municipality is enough." onBack={back} next={() => go('consent')} canNext={!!np.address.trim()}>
+          <Field label="Address" value={np.address} onChange={(x) => setNp({ ...np, address: x })} />
         </Screen>
       )}
       {step === 'consent' && (
-        <Screen phase={P} title="Who agreed to keep this record on this phone?" sub="It stays encrypted on this phone and is used only for prescriptions." onBack={back}>
+        <Screen title="Who agreed to keep this record on this phone?" sub="It stays encrypted on this phone and is used only for prescriptions." onBack={back} busy={busy}>
           <div className="options">
-            <Choice label="The parent" onClick={() => void saveNew('parent')} />
-            <Choice label="The guardian" onClick={() => void saveNew('guardian')} />
-            <Choice label="The patient" onClick={() => void saveNew('patient')} />
+            <Choice disabled={busy} label="The parent" onClick={() => void saveNew('parent')} />
+            <Choice disabled={busy} label="The guardian" onClick={() => void saveNew('guardian')} />
+            <Choice disabled={busy} label="The patient" onClick={() => void saveNew('patient')} />
           </div>
           {error && <p className="error-text" role="alert">{error}</p>}
         </Screen>
       )}
       {step === 'weight' && (
-        <Screen phase={P} title={`How much does ${first} weigh today?`} onBack={back} next={() => void saveWeight()} busy={busy}
+        <Screen title={`How much does ${first} weigh today?`} onBack={back} next={() => void saveWeight()} busy={busy}
           canNext={kg != null && kg > 0 && kg < 300}>
-          <Field label="Weight" value={weightText} onChange={setWeightText} inputMode="decimal" unit="kg" autoFocus placeholder="0" />
+          <Field label="Weight" value={weightText} onChange={setWeightText} inputMode="decimal" unit="kg" placeholder="0" />
+          {w && <p className="wiz-note weight-note">{w.date === today ? 'Saved today' : `Last recorded ${shortDate(w.date, true)}`} · {w.kg} kg</p>}
+          {error && <p className="error-text" role="alert">{error}</p>}
         </Screen>
       )}
       {step === 'drug' && (
-        <Screen phase={M} title="Which medicine?" onBack={back}>
-          <div className="input-wrap">
-            <input aria-label="Search medicines" placeholder="Search medicines" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Screen title="Which medicine?" onBack={back}>
+          <div className="input-wrap wiz-search">
+            <Search {...IC} className="search-icon" />
+            <input type="search" aria-label="Search medicines" placeholder="Generic or brand name" value={medicineQuery} onChange={(e) => setMedicineQuery(e.target.value)} />
           </div>
-          <div className="options" style={{ marginTop: 10 }}>
-            {view(data, setInput(calc, 'query', query)).hits.map((h) => (
+          <div className="options">
+            {medicineHits.length === 0 && <p className="wiz-note" role="status">No medicines match your search.</p>}
+            {medicineHits.map((h) => (
               <Choice key={h.drug.id} label={h.drug.genericName}
                 sub={[h.drug.drugClass === 'Your medicine' ? 'Your medicine' : '', h.drug.brandNames.slice(0, 3).join(', ')].filter(Boolean).join(' · ') || undefined}
                 onClick={() => pickDrug(h.drug.id)} />
@@ -404,14 +494,14 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
         </Screen>
       )}
       {step === 'indication' && (
-        <Screen phase={M} title="What is it for?" onBack={back}>
+        <Screen title="What is it for?" sub={v.drug?.genericName} onBack={back}>
           <div className="options">
             {v.rules.map((x) => <Choice key={x.id} label={x.indication} onClick={() => pickRule(x.id)} />)}
           </div>
         </Screen>
       )}
       {step === 'product' && (
-        <Screen phase={M} title="Which bottle or tablet?" onBack={back}>
+        <Screen title="Which bottle or tablet?" sub={v.drug?.genericName} onBack={back}>
           <div className="options">
             {v.products.map((p) => (
               <Choice key={p.id} label={p.labelText} sub={isLiquid(p.form) ? 'Liquid' : undefined}
@@ -421,16 +511,15 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
         </Screen>
       )}
       {step === 'dose' && (
-        <Screen phase={M} title={v.drug?.genericName ?? 'Dose'} sub={v.product?.labelText} onBack={back}
+        <Screen title={v.drug?.genericName ?? 'Dose'} sub={v.product?.labelText} onBack={back}
           next={r ? confirmAndGo : undefined} nextLabel="Use this dose">
           {r ? (
             <div className="big-dose" role="region" aria-label="Dose">
-              <div className="big-dose-amount">
-                Give {doseText}
-              </div>
+              <div className="dose-caption">Amount per dose</div>
+              <div className="big-dose-amount"><span className="sr-only">Give </span>{doseText}</div>
               <div className="big-dose-freq">{r.frequencyLabel}</div>
               {r.quantity.kind === 'volume' && <OralSyringe ml={r.quantity.ml} />}
-              <div className="fine">{fmt(r.deliveredMgPerDose)} mg per dose · {weightText} kg</div>
+              <div className="fine">{fmt(r.deliveredMgPerDose)} mg per dose</div>
             </div>
           ) : (
             <p className="wiz-note" role="status">{blockText ?? 'Choose the options above.'}</p>
@@ -454,21 +543,19 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
               </button>
             )
           )}
-          {!r && <button type="button" className="text-btn" onClick={() => setSteps(['drug'])}>Choose another medicine</button>}
+          {!r && <button type="button" className="text-btn" onClick={another}>Choose another medicine</button>}
           {error && <p className="error-text" role="alert">{error}</p>}
         </Screen>
       )}
       {step === 'days' && (
-        <Screen phase={M} title="For how many days?" onBack={back} next={() => void add()} nextLabel="Add to prescription" canNext={daysOk} busy={busy}>
-          <Field label="Days" value={daysText} onChange={setDaysText} inputMode="numeric" unit="days" autoFocus />
-          {totalPreview != null && r && (
-            <p className="wiz-note">Total to give: {fmt(totalPreview)} {r.quantity.kind === 'volume' ? 'mL' : v.product ? unitName(v.product.form) + 's' : ''}</p>
-          )}
+        <Screen title="For how many days?" sub={v.drug?.genericName} onBack={back} next={() => void add()} nextLabel="Add to prescription" canNext={daysOk} busy={busy}>
+          <Field label="Days" value={daysText} onChange={setDaysText} inputMode="numeric" unit="days" />
+          {totalPreview != null && <p className="wiz-note">Total to dispense <strong>{totalPreview}</strong></p>}
           {error && <p className="error-text" role="alert">{error}</p>}
         </Screen>
       )}
       {step === 'more' && (
-        <Screen phase={M} title={`${added?.name ?? 'Medicine'} added`} sub={added?.note ?? undefined}>
+        <Screen mark={<span className="wiz-added"><DrawCheck size={20} /></span>} title={`${added?.name ?? 'Medicine'} added`} sub={added?.note ?? undefined}>
           <div className="options">
             <Choice label="Add another medicine" onClick={another} />
           </div>
@@ -484,7 +571,7 @@ export function Wizard({ data, patients, startPatient, startAt, onSavePatient, o
 
 // MARK: review and finalize
 
-export function Review({ data, patient, drafts, doctor, book, onRemoveItem, onFinalize, onVoid, onAddMore, onOpenSettings, onHome }: {
+export function Review({ fromWizard = false, data, patient, drafts, doctor, book, onRemoveItem, onFinalize, onVoid, onAddMore, onOpenSettings, onHome }: {
   data: DrugDataFile
   patient: Patient | null
   drafts: Draft[]
@@ -496,62 +583,104 @@ export function Review({ data, patient, drafts, doctor, book, onRemoveItem, onFi
   onAddMore: () => void
   onOpenSettings: () => void
   onHome: () => void
+  /** Arrived from the wizard's last step, so the finished Medicine stage draws its check. */
+  fromWizard?: boolean
 }) {
   const [issued, setIssued] = useState<string[]>([])
   const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<{ draftId: string; message: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
   const today = todayISO()
+  const weight = patient ? latestWeight(patient) : null
+  const age = patient ? ageFromBirthDate(patient.birthDate, today) : null
   const voids = new Map((book?.voids ?? []).map((v) => [v.rxId, v]))
   const hashFor = new Map((book?.log ?? []).filter((e) => e.type === 'finalize').map((e) => [e.rxId, e.hash]))
   const issuedRxs = (book?.rxs ?? []).filter((r) => issued.includes(r.id))
+  const missingDetails = !doctorReady(doctor)
 
-  const finalize = async (d: Draft) => {
-    setBusy(d.id)
+  const update = async (action: string, run: () => Promise<void>, failure: string) => {
+    setBusy(action)
     setError(null)
     try {
-      const rx = await onFinalize(d)
-      setIssued((x) => [...x, rx.id])
+      await run()
+      heading.current?.focus({ preventScroll: true })
     } catch (e) {
-      setError({ draftId: d.id, message: e instanceof Error ? e.message : String(e) })
+      setError(e instanceof Error ? e.message : failure)
     } finally {
       setBusy(null)
     }
   }
 
   return (
-    <main className="wiz">
-      <div className="wiz-top"><button type="button" className="text-btn back-btn" onClick={onHome}><ChevronLeft {...IC} />Home</button><span className="wiz-phase">Prescription</span></div>
-      <h1 className="wiz-q">{patient ? patientName(patient) : 'Prescription'}</h1>
+    <main className="wiz review">
+      <div className="wiz-top">
+        <button type="button" className="text-btn back-btn" onClick={onHome} disabled={busy !== null}><ChevronLeft {...IC} />Home</button>
+      </div>
+      <PrescriptionProgress current="Review" justAdvanced={fromWizard} />
+      <div className="wiz-heading">
+        <h1 className="wiz-q" ref={heading} tabIndex={-1}>{issuedRxs.length && !drafts.length ? 'Prescription issued' : 'Review prescription'}</h1>
+      </div>
+      {patient && (
+        <div className="review-patient card">
+          <span className="home-icon"><UserRound {...IC} /></span>
+          <div>
+            <strong>{patientName(patient)}</strong>
+            <div className="sub">
+              {age && <span>{age.years} y {age.months} mo</span>}
+              {weight && <span>{weight.kg} kg · {weight.date === today ? 'saved today' : `recorded ${shortDate(weight.date, true)}`}</span>}
+            </div>
+          </div>
+        </div>
+      )}
       {drafts.map((d, n) => {
         const check = finalizeCheck(data, d, doctor, patient, today)
         return (
           <section key={d.id} className="card review-card">
-            {drafts.length > 1 && <h2 className="card-title">Prescription {n + 1} of {drafts.length}</h2>}
+            <h2 className="card-title review-card-title">
+              {drafts.length > 1 ? `Prescription ${n + 1} of ${drafts.length}` : `${d.items.length} ${d.items.length === 1 ? 'medicine' : 'medicines'}`}
+            </h2>
             <ol className="review-items">
               {d.items.map((it) => (
                 <li key={it.id}>
-                  <div><strong>{it.genericName}</strong> <span className="sub">{it.productLabel}</span></div>
-                  <div>{directions(it, data)}</div>
-                  <div className="sub">Total: {totalWords(it, data)}</div>
-                  <button type="button" className="text-btn danger-text" onClick={() => void onRemoveItem(d, it.id)}>Remove</button>
+                  <div className="review-med-head">
+                    <div><strong>{it.genericName}</strong><div className="sub">{it.productLabel}</div></div>
+                    <button type="button" className="text-btn danger-text" aria-label={`Remove ${it.genericName}`} disabled={busy !== null}
+                      onClick={() => void update(it.id, () => onRemoveItem(d, it.id), 'Could not remove this medicine.')}>Remove</button>
+                  </div>
+                  <p className="review-directions">{directions(it, data)}</p>
+                  <div className="review-total">Dispense <strong>{totalWords(it, data)}</strong></div>
                 </li>
               ))}
             </ol>
-            {check.blocking.length > 0 ? (
-              <div className="wiz-note">
+            {check.blocking.length > 0 && (
+              <div className="wiz-note review-block">
                 <ul>{check.blocking.map((b) => <li key={b}>{b}</li>)}</ul>
-                <button type="button" className="text-btn" onClick={onOpenSettings}>Open settings</button>
+                {missingDetails && <button type="button" className="text-btn" onClick={onOpenSettings}>Complete clinic details</button>}
               </div>
-            ) : (
-              <motion.button type="button" className="primary-btn" disabled={busy !== null} onClick={() => void finalize(d)} {...PRESS}>
-                {busy === d.id ? 'Finalizing…' : 'Finalize prescription'}
-              </motion.button>
             )}
-            {error?.draftId === d.id && <p className="error-text" role="alert">{error.message}</p>}
-            <p className="fine">After finalizing it cannot be edited, only voided.</p>
+            {d.items.some((it) => it.unverified)
+              ? <p className="review-status"><Info {...IC} />Unverified reference data · Issued copy marked DRAFT</p>
+              : null}
+            <div className="review-actions">
+              {patient && n === drafts.length - 1 && <motion.button type="button" className="secondary-btn" disabled={busy !== null} onClick={onAddMore} {...PRESS}>
+                <Plus {...IC} />Add another medicine
+              </motion.button>}
+              {check.blocking.length === 0 && (
+                <motion.button type="button" className="primary-btn" disabled={busy !== null}
+                  onClick={() => void update(d.id, async () => {
+                    const rx = await onFinalize(d)
+                    setIssued((x) => [...x, rx.id])
+                  }, 'Could not finalize this prescription.')} {...PRESS}>
+                  {busy === d.id ? 'Finalizing…' : 'Finalize prescription'}{busy !== d.id && <ArrowRight {...IC} />}
+                </motion.button>
+              )}
+            </div>
+            {check.blocking.length === 0 && <p className="fine review-lock">After finalizing, changes require voiding the prescription.</p>}
           </section>
         )
       })}
+      {error && <p className="error-text" role="alert">{error}</p>}
       {issuedRxs.map((rx) => (
         <motion.section key={rx.id} className="card" aria-label={`Rx ${rx.serial}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: EASE }}>
@@ -559,12 +688,13 @@ export function Review({ data, patient, drafts, doctor, book, onRemoveItem, onFi
           <IssuedView rx={rx} data={data} voided={voids.get(rx.id) ?? null} logHash={hashFor.get(rx.id) ?? null} onVoid={(reason) => onVoid(rx.id, reason)} />
         </motion.section>
       ))}
-      <div className="wiz-actions">
-        {drafts.length > 0 && <motion.button type="button" className="secondary-btn" onClick={onAddMore} {...PRESS}><Plus {...IC} />Add another medicine</motion.button>}
-        {drafts.length === 0 && <motion.button type="button" className="primary-btn" onClick={onHome} {...PRESS}>Done</motion.button>}
-      </div>
+      {drafts.length === 0 && issuedRxs.length === 0 && (
+        <section className="card">
+          <p className="hint">There are no medicines left in this draft.</p>
+          {patient && <button type="button" className="secondary-btn" onClick={onAddMore}><Plus {...IC} />Add a medicine</button>}
+        </section>
+      )}
+      {drafts.length === 0 && <motion.button type="button" className="secondary-btn review-done" onClick={onHome} {...PRESS}>Done</motion.button>}
     </main>
   )
 }
-
-// MARK: home

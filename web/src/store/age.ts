@@ -8,6 +8,12 @@ export function todayISO(now = new Date()): string {
   return `${y}-${m}-${d}`
 }
 
+export function shortDate(iso: string, withYear = false): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-PH', {
+    month: 'short', day: 'numeric', year: withYear ? 'numeric' : undefined, timeZone: 'UTC',
+  })
+}
+
 function parse(iso: string): [number, number, number] | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
   if (!m) return null

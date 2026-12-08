@@ -6,7 +6,7 @@
 // Locking drops the key and every decrypted object, and resets the calculator, because the
 // selected patient's name and weight are personal data too.
 
-import { Lock } from 'lucide-react'
+import { ChevronLeft, LockKeyhole } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type DrugDataFile } from '../engine'
@@ -14,12 +14,12 @@ import { buildRx, canAddToDraft, finalizeCheck, makeItem, patientMatch, suggeste
 import type { Draft, Rx } from '../rx/types'
 import { view, type ScreenState } from '../screen/state'
 import { todayISO } from '../store/age'
-import type { Doctor, Patient } from '../store/types'
+import { latestWeight, type Doctor, type Patient } from '../store/types'
 import { addCustomMedicine, applyOverlay, emptyOverlay, removeCustomMedicine, type Overlay } from '../store/overlay'
 import { buildCustomMedicine, type CustomMedicineInput } from '../store/customMedicine'
 import { MyMedicinesCard } from './MyMedicines'
 import { Vault, type RxBook } from '../store/vault'
-import { PRESS } from './common'
+import { IC, PRESS } from './common'
 import { InstallGate, isIOS, isStandalone, Setup, Unlock } from './Lock'
 import { PatientsScreen } from './Patients'
 import { ProfileScreen } from './Profile'
@@ -40,9 +40,13 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
   const [skipGate, setSkipGate] = useState(false)
   const [screen, setScreen] = useState<ScreenId>('home')
   const [dir, setDir] = useState(1)
+  // Review just came from the wizard's last step: its Medicine check draws once.
+  const [reviewFromWizard, setReviewFromWizard] = useState(false)
   /** Patient the wizard starts with (continue / use from Patients), and where it starts. */
-  const [wizStart, setWizStart] = useState<{ patientId: string; at: 'weight' | 'drug' } | null>(null)
+  const [wizStart, setWizStart] = useState<{ patientId: string; at: 'weight' | 'drug'; returnTo?: 'review' | 'patients' } | null>(null)
   const [wizKey, setWizKey] = useState(0)
+  const [issuedId, setIssuedId] = useState<string | null>(null)
+  const [returnToReview, setReturnToReview] = useState(false)
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [skipDoctor, setSkipDoctor] = useState(false)
   const [doctor, setDoctor] = useState<Doctor | null>(null)
@@ -107,6 +111,8 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     setOverlay(null)
     setWizStart(null)
     setReviewId(null)
+    setIssuedId(null)
+    setReturnToReview(false)
     setScreen('home')
     setStatus((s) => (s === 'unlocked' ? 'locked' : s))
   }, [vault])
@@ -153,6 +159,8 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     setOverlay(null)
     setWizStart(null)
     setReviewId(null)
+    setIssuedId(null)
+    setReturnToReview(false)
     setSkipDoctor(false)
     setScreen('home')
     setStatus('loading')
@@ -186,6 +194,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
    *  included). The same drug twice is refused. */
   const addItem = async (p: Patient, s: ScreenState, days: number): Promise<AddOutcome> => {
     const today = todayISO()
+    if (latestWeight(p)?.date !== today) return { ok: false, message: "Confirm today's weight before adding this medicine." }
     const c = view(data, s).confirmed
     if (!c) return { ok: false, message: 'This dose cannot be used.' }
     const match = patientMatch(s.inputs, p, today)
@@ -211,7 +220,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     return { ok: true, note: null }
   }
 
-  const startWizard = (start: { patientId: string; at: 'weight' | 'drug' } | null) => {
+  const startWizard = (start: typeof wizStart) => {
     setWizStart(start)
     setWizKey((k) => k + 1)
     go('wizard')
@@ -251,36 +260,48 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
 
   const startPatient = wizStart ? patients.find((p) => p.id === wizStart.patientId) ?? null : null
   const reviewPatient = reviewId ? patients.find((p) => p.id === reviewId) ?? null : null
-  const titles: Record<ScreenId, string> = { home: '', wizard: '', review: '', patients: 'Patients', issued: 'Issued prescriptions', settings: 'Settings' }
+  const openReview = (id: string, fromWizard = false) => { setReviewId(id); setReviewFromWizard(fromWizard); setReturnToReview(false); go('review') }
+  const openIssued = (id: string | null) => { setIssuedId(id); go('issued') }
+  const titles = { patients: 'Patients', issued: 'Issued prescriptions', settings: 'Settings' }
+  const title = screen === 'patients' || screen === 'issued' || screen === 'settings' ? titles[screen] : ''
 
   return (
-    <div className="app">
+    <div className="app app-shell" data-screen={screen}>
       <header className="topbar glass">
         <div className="topbar-row">
-          <button type="button" className="brand brand-btn" onClick={() => go('home')} aria-label="Home"><Logo /><span className="brand-name">DosageRx</span></button>
+          <button type="button" className="brand brand-btn" onClick={() => go('home')} aria-label="Home"><Logo /><span className="brand-name">Dosage<span>Rx</span></span></button>
           <div className="spacer" />
-          {titles[screen] && <span className="topbar-title">{titles[screen]}</span>}
+          {screen === 'settings' && returnToReview && reviewId ? (
+            <button type="button" className="text-btn topbar-return" onClick={() => openReview(reviewId)}><ChevronLeft {...IC} />Back to draft</button>
+          ) : title && <span className="topbar-title">{title}</span>}
           <motion.button type="button" className="icon-btn" aria-label="Lock now" onClick={lock} {...PRESS}>
-            <Lock size={20} strokeWidth={1.5} aria-hidden />
+            <LockKeyhole size={19} strokeWidth={1.6} aria-hidden />
           </motion.button>
         </div>
       </header>
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
-        <motion.div key={screen === 'wizard' ? `wizard-${wizKey}` : screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
+        <motion.div className="screen-content" key={screen === 'wizard' ? `wizard-${wizKey}` : screen} custom={dir} variants={page} initial="initial" animate="animate" exit="exit">
           {screen === 'home' && (
             <Home doctor={doctor} drafts={drafts} patients={patients} rxs={book?.rxs ?? []} voided={new Set((book?.voids ?? []).map((v) => v.rxId))} onNew={() => startWizard(null)}
-              onContinue={(id) => { setReviewId(id); go('review') }} onOpen={(w) => go(w)} />
+              onContinue={openReview} onOpen={(w) => {
+                if (w === 'issued') openIssued(null)
+                else { setReturnToReview(false); go(w) }
+              }} onOpenRx={openIssued} />
           )}
           {screen === 'wizard' && (
             <Wizard key={wizKey} data={data} patients={patients} startPatient={startPatient} startAt={wizStart?.at ?? 'weight'}
-              onSavePatient={savePatient} onAdd={addItem} onAddMedicine={addMedicine} onExit={() => go('home')}
-              onReview={(id) => { setReviewId(id); go('review') }} />
+              onSavePatient={savePatient} onAdd={addItem} onAddMedicine={addMedicine}
+              onExit={() => go(wizStart?.returnTo ?? 'home')} onReview={(id) => openReview(id, true)} />
           )}
           {screen === 'review' && (
-            <Review data={data} patient={reviewPatient} drafts={drafts.filter((d) => d.patientId === reviewId)} doctor={doctor} book={book}
-              onHome={() => go('home')} onOpenSettings={() => go('settings')}
-              onAddMore={() => reviewId && startWizard({ patientId: reviewId, at: 'drug' })}
+            <Review fromWizard={reviewFromWizard} data={data} patient={reviewPatient} drafts={drafts.filter((d) => d.patientId === reviewId)} doctor={doctor} book={book}
+              onHome={() => go('home')} onOpenSettings={() => { setReturnToReview(true); go('settings') }}
+              onAddMore={() => reviewPatient && startWizard({
+                patientId: reviewPatient.id,
+                at: latestWeight(reviewPatient)?.date === todayISO() ? 'drug' : 'weight',
+                returnTo: 'review',
+              })}
               onRemoveItem={async (d, itemId) => {
                 const items = d.items.filter((i) => i.id !== itemId)
                 if (items.length === 0) await vault.deleteDraft(d.id)
@@ -293,8 +314,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
               }} />
           )}
           {screen === 'issued' && (
-            <RxScreen data={data} drafts={[]} book={book} doctor={doctor} patients={patients} onGoProfile={() => go('settings')}
-              onSaveDraft={async () => {}} onDeleteDraft={async () => {}} onFinalize={finalize}
+            <RxScreen data={data} book={book} initialRxId={issuedId}
               onVoid={async (rxId, reason) => {
                 try { await vault.voidRx({ rxId, reason, at: new Date().toISOString() }) } finally { setBook(await vault.loadRxBook()) }
               }} />
@@ -309,7 +329,7 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
                 setDrafts(await vault.listDrafts())
                 setPatients(await vault.listPatients())
               }}
-              onUse={(p) => startWizard({ patientId: p.id, at: 'weight' })} />
+              onUse={(p) => startWizard({ patientId: p.id, at: 'weight', returnTo: 'patients' })} />
           )}
           {screen === 'settings' && (
             <ProfileScreen vault={vault} doctor={doctor} onDoctorSaved={setDoctor}

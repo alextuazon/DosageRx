@@ -346,7 +346,7 @@ export function withPatient(f: DrugDataFile, s: ScreenState, p: PatientRecord, t
     drugId: s.inputs.drugId,
     productId: s.inputs.productId,
     patientId: p.id,
-    weightText: w ? fmt(w.kg) : '',
+    weightText: w ? String(w.kg) : '',
     yearsText: a ? String(a.years) : '',
     monthsText: a ? String(a.months) : '',
   }
