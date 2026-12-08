@@ -127,15 +127,10 @@ export function makeItem(
   return { ok: true, item }
 }
 
-/** Can this item join the draft? One drug once; an anti-infective must be alone. */
-export function canAddToDraft(d: Draft, item: RxItem): { ok: true } | { ok: false; message: string; separate: boolean } {
-  if (d.items.some((x) => x.drugId === item.drugId)) return { ok: false, message: `${item.genericName} is already on this prescription. Remove it first to change the dose.`, separate: false }
-  if (d.items.length && (item.isAntiInfective || d.items.some((x) => x.isAntiInfective)))
-    return {
-      ok: false,
-      message: 'An antibiotic, anti-infective or antiviral must be the only drug on its prescription. Start a separate prescription for it.',
-      separate: true,
-    }
+/** Can this item join the draft? Each drug once. Antibiotics share the prescription with other
+ *  medicines (user decision 2026-12-08: the COVID-era one-anti-infective-per-e-Rx rule is not applied). */
+export function canAddToDraft(d: Draft, item: RxItem): { ok: true } | { ok: false; message: string } {
+  if (d.items.some((x) => x.drugId === item.drugId)) return { ok: false, message: `${item.genericName} is already on this prescription. Remove it first to change the dose.` }
   return { ok: true }
 }
 
@@ -213,8 +208,6 @@ export function finalizeCheck(f: DrugDataFile, d: Draft, doctor: Doctor | null, 
   }
   // Items
   if (!d.items.length) blocking.push('Add at least one medicine.')
-  if (d.items.some((i) => i.isAntiInfective) && d.items.length > 1)
-    blocking.push('An antibiotic, anti-infective or antiviral must be the only drug on its prescription.')
   for (const it of d.items) {
     const drug = Lookup.drug(f, it.drugId)
     // Check against the current data too, in case a drug was reclassified after it was added.

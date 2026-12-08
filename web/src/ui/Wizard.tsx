@@ -482,7 +482,7 @@ export function Review({ data, patient, drafts, doctor, book, onRemoveItem, onFi
         const check = finalizeCheck(data, d, doctor, patient, today)
         return (
           <section key={d.id} className="card review-card">
-            {drafts.length > 1 && <h2 className="card-title">Prescription {n + 1} of {drafts.length}{d.items.some((i) => i.isAntiInfective) ? ' (antibiotic, on its own)' : ''}</h2>}
+            {drafts.length > 1 && <h2 className="card-title">Prescription {n + 1} of {drafts.length}</h2>}
             <ol className="review-items">
               {d.items.map((it) => (
                 <li key={it.id}>

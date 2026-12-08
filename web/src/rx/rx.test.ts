@@ -134,12 +134,12 @@ describe('items', () => {
     expect(finalizeCheck(data, draftOf(paraItem()), doctor, ana, TODAY).blocking.join()).toMatch(/dangerous drug/)
   })
 
-  it('an anti-infective must be alone on its prescription', () => {
-    const amox = { ...itemFor(amoxDose()), durationDays: 7 }
-    expect(canAddToDraft(draftOf(paraItem()), amox)).toMatchObject({ ok: false, separate: true })
-    expect(canAddToDraft(draftOf(amox), paraItem())).toMatchObject({ ok: false, separate: true })
-    expect(canAddToDraft(draftOf(), amox)).toEqual({ ok: true })
-    expect(canAddToDraft(draftOf(paraItem()), paraItem())).toMatchObject({ ok: false, separate: false })
+  it('an antibiotic shares the prescription with other medicines; the same drug cannot go on twice', () => {
+    const amox = { ...itemFor(amoxDose()), durationDays: 7, totalQuantity: 100 }
+    expect(canAddToDraft(draftOf(paraItem()), amox)).toEqual({ ok: true })
+    expect(canAddToDraft(draftOf(amox), paraItem())).toEqual({ ok: true })
+    expect(canAddToDraft(draftOf(paraItem()), paraItem())).toMatchObject({ ok: false, message: expect.stringMatching(/already on this prescription/) })
+    expect(finalizeCheck(f, draftOf(paraItem(), amox), doctor, ana, TODAY).blocking.join()).not.toMatch(/only drug/)
   })
 
   it('suggested total rounds up and needs a duration', () => {
@@ -180,7 +180,9 @@ describe('finalize check', () => {
     expect(RxSchema.parse(rx)).toBeTruthy()
     const amox = { ...itemFor(amoxDose()), durationDays: 7, totalQuantity: 100 }
     expect(buildRx({ f, draft: draftOf(amox), doctor, patient: ana, today: TODAY, now: NOW, id: 'r2', serialNo: 1, code: 'ABCD-EFGH' }).validUntil).toBe('2026-12-14')
-    expect(RxSchema.safeParse({ ...rx, items: [amox, paraItem()] }).success).toBe(false)
+    const both = buildRx({ f, draft: draftOf(paraItem(), amox), doctor, patient: ana, today: TODAY, now: NOW, id: 'r3', serialNo: 2, code: 'ABCD-EFGH' })
+    expect(RxSchema.safeParse(both).success).toBe(true)
+    expect(both.validUntil).toBe('2026-12-14')
   })
   it('verification codes use the unambiguous alphabet', () => {
     expect(verificationCode()).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)

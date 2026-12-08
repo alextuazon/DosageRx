@@ -117,9 +117,6 @@ export const RxSchema = z
     dataVersion: z.string(),
   })
   .refine((r) => r.items.every((i) => i.controlled === 'none'), { message: 'Dangerous drugs (RA 9165) cannot be e-prescribed.' })
-  .refine((r) => !r.items.some((i) => i.isAntiInfective) || r.items.length === 1, {
-    message: 'An antibiotic, anti-infective or antiviral must be the only drug on its prescription.',
-  })
 export type Rx = z.infer<typeof RxSchema>
 
 export const VoidSchema = z.object({ rxId: z.string(), reason: z.string().min(3), at: z.string() })

@@ -1,5 +1,5 @@
 // The safety guards that the M5–M7 report listed as not yet checked in a browser.
-// (Wizard redesign, 2026-12-08: one question per screen; no override reason; antibiotics split automatically.)
+// (Wizard redesign, 2026-12-08: one question per screen; no override reason; antibiotics share the one prescription.)
 import { expect, test, type Page } from '@playwright/test'
 import {
   addPreset, AMOXICILLIN, completeDoctorSetup, createVault, finalizeFirst, finishToReview, goTo, home, newPatientViaWizard,
@@ -15,17 +15,23 @@ async function setup(page: Page) {
   await newPatientViaWizard(page)
 }
 
-test('an antibiotic cannot share a prescription: it goes on a separate one', async ({ page }) => {
+test('all medicines for one patient, antibiotics included, go on one prescription; the same drug twice is refused', async ({ page }) => {
   await setup(page)
   await addPreset(page, PARACETAMOL)
   await page.getByRole('button', { name: 'Add another medicine' }).click()
   await addPreset(page, AMOXICILLIN)
-  await expect(page.getByText('Antibiotics must be on their own prescription, so this one is on a separate prescription.')).toBeVisible()
   await finishToReview(page)
-  await expect(page.getByRole('button', { name: 'Finalize prescription' })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Finalize prescription' })).toHaveCount(1)
   await expect(page.getByRole('main')).toContainText('Amoxicillin')
   await expect(page.getByRole('main')).toContainText('Paracetamol')
-  await expect(page.getByRole('main')).toContainText('antibiotic, on its own')
+  await page.getByRole('button', { name: '+ Add another medicine' }).click()
+  await page.getByLabel('Search medicines').fill('Paracetamol')
+  await page.getByRole('button', { name: /^Paracetamol/ }).first().click()
+  await page.getByRole('button', { name: PARACETAMOL.product }).click()
+  await page.getByRole('button', { name: 'Use this dose' }).click()
+  await page.getByLabel('Days', { exact: true }).fill('3')
+  await page.getByRole('button', { name: 'Add to prescription' }).click()
+  await expect(page.getByText(/Paracetamol is already on this prescription/)).toBeVisible()
 })
 
 test("the weight screen saves today's weight, so a retyped weight is the recorded weight", async ({ page }) => {

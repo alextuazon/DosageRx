@@ -40,7 +40,7 @@ data and the Face ID passkey behind on the old one.
 - An over-maximum, manual or edited dose needs a written reason (kept with the record, not printed).
 - Rx tab: drafts (days, total to dispense, note; directions are generated from the dose and cannot be rewritten), finalize, issued list, void.
 - Dangerous drugs (RA 9165) are refused when adding, at finalize, and by the record schema.
-- Antibiotics/anti-infectives/antivirals: one per prescription, valid 1 week counted inclusive of the issue day (COVID-era FDA rule, status unconfirmed; applied as the cautious choice).
+- Antibiotics/anti-infectives/antivirals: a prescription that has one is valid 1 week counted inclusive of the issue day (COVID-era FDA rule, status unconfirmed; applied as the cautious choice). The same rule's "one anti-infective per prescription" is no longer applied (user decision, 2026-12-08).
 - Finalize and void write the record and a hash-chained log entry in one IndexedDB transaction. The log is tamper-evident, not tamper-proof: someone with the passcode could rebuild it. The short log hash printed on each prescription anchors paper copies.
 - Backups include drafts, prescriptions, voids and the log; restoring an older backup asks for typed confirmation.
 
@@ -62,8 +62,8 @@ data and the Face ID passkey behind on the old one.
 ## End-to-end tests, export and erase (M8)
 
 - `npm run e2e` builds the app, serves it on port 5299 and runs Playwright in WebKit (closest to iPhone Safari) and the installed Google Chrome. Each test starts with empty storage; the dev server's data is never touched. First time: `npx playwright install webkit`.
-- `e2e/full-flow.spec.ts`: first launch → doctor setup and signature → new patient through the wizard → paracetamol, then amoxicillin (own prescription) → finalize both → PDF download (A5, title, nothing drawn off the page) → void → encrypted backup → erase (no data left in browser storage) → new passcode → restore with the backup's passcode → same log, intact.
-- `e2e/guards.spec.ts`: an antibiotic goes on a separate prescription; a retyped weight is saved for today and printed on the prescription; a tampered log shows the broken-log banner and finalize is refused; patient record PDF.
+- `e2e/full-flow.spec.ts`: first launch → doctor setup and signature → new patient through the wizard → paracetamol and amoxicillin on one prescription → finalize → PDF download (A5, title, nothing drawn off the page) → void → encrypted backup → erase (no data left in browser storage) → new passcode → restore with the backup's passcode → same log, intact.
+- `e2e/guards.spec.ts`: all of a patient's medicines, antibiotics included, go on one prescription and the same drug twice is refused; a retyped weight is saved for today and printed on the prescription; a tampered log shows the broken-log banner and finalize is refused; patient record PDF.
 - Patient sheet → "Export record (PDF)": the child's details, consent, weight history and prescriptions, for the parent or guardian (RA 10173 right of access). File name `Patient-record-<date>.pdf`, no name in the file name or properties.
 - Deleting a patient keeps their issued prescriptions (medical record); the profile, weights and drafts go.
 - Erase removes the whole database. The Face ID passkey stays in iCloud Keychain (Passwords app); a web page cannot delete it.
@@ -76,7 +76,8 @@ data and the Face ID passkey behind on the old one.
 - New prescription: pick a saved patient or add one (name, birth date, sex, address, consent), then today's weight, then the medicine: search, reason (if more than one), bottle or tablet (skipped if only one), dose, days. Then "Add another medicine" or "Done: see the prescription".
 - The dose screen shows only "Give X mL every N hours" with the mg and weight under it. "Change dose" opens the mg/kg value. Source references and warning lists are gone from this flow. If the engine limits a dose to the maximum, one plain line says so.
 - Ranged doses start at a placeholder value picked inside the source range (`default_value`, `default_duration_days` in `drugs.json`, each with a TODO). These will be replaced with the teacher's / Doc Yee's values. The data check fails if a default is outside its range or a ranged dose has none.
-- No reason is needed when the doctor changes a dose. Antibiotics still go on their own prescription automatically.
+- No reason is needed when the doctor changes a dose.
+- One patient, one prescription: every medicine added goes on the patient's open draft, antibiotics included, so one PDF holds them all (a long list continues on a second page). The same drug cannot go on twice. If the draft has an antibiotic, the whole prescription is valid 1 week.
 - The PDF stays marked DRAFT until the reference values are verified (Settings → Reference data).
 - A medicine that is half-way through its questions is not saved. Each medicine is saved as a draft when it is added.
 - Prescription records are hashed as stored. Reading a record must not add or drop fields (no zod `.default()` in `RxSchema`), or older prescriptions would look changed.

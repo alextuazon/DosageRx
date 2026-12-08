@@ -18,25 +18,21 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await addPreset(page, PARACETAMOL)
   await expect(page.getByRole('heading', { name: /Paracetamol added/ })).toBeVisible()
 
-  // An antibiotic goes on its own prescription automatically
+  // The antibiotic goes on the same prescription: one patient, one prescription
   await page.getByRole('button', { name: 'Add another medicine' }).click()
   await addPreset(page, AMOXICILLIN)
-  await expect(page.getByText('Antibiotics must be on their own prescription, so this one is on a separate prescription.')).toBeVisible()
   await finishToReview(page)
-  await expect(page.getByRole('button', { name: 'Finalize prescription' })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Finalize prescription' })).toHaveCount(1)
 
-  // Finalize the paracetamol one (first draft)
+  // Finalize: both medicines on Rx 1
   await finalizeFirst(page, '2026-000001')
-  const issued1 = page.getByRole('region', { name: 'Rx 2026-000001' })
-  await expect(issued1.getByRole('article')).toContainText('Give 10 mL (240 mg) by mouth every 6 hours (max 4 doses in 24 h) for 3 days.')
-  await expect(issued1.getByRole('article')).toContainText('Dispense: 120 mL')
-
-  // Finalize the amoxicillin one
-  await finalizeFirst(page, '2026-000002')
-  await expect(page.getByRole('region', { name: 'Rx 2026-000002' }).getByRole('article')).toContainText('Give 6.5 mL (325 mg)')
-  await expect(page.getByRole('region', { name: 'Rx 2026-000002' }).getByRole('article')).toContainText('Dispense: 137 mL')
+  const issued1 = page.getByRole('region', { name: 'Rx 2026-000001' }).getByRole('article')
+  await expect(issued1).toContainText('Give 10 mL (240 mg) by mouth every 6 hours (max 4 doses in 24 h) for 3 days.')
+  await expect(issued1).toContainText('Dispense: 120 mL')
+  await expect(issued1).toContainText('Give 6.5 mL (325 mg)')
+  await expect(issued1).toContainText('Dispense: 137 mL')
   await goTo(page, 'Issued prescriptions')
-  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
+  await expect(page.getByText(/Log intact · 1 entry/)).toBeVisible()
   await page.getByRole('button', { name: /2026-000001/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Rx 2026-000001' })
 
@@ -59,7 +55,7 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await sheet.getByLabel('Reason for voiding').fill('Wrong strength chosen')
   await sheet.getByLabel('Type VOID to confirm').fill('VOID')
   await sheet.getByRole('button', { name: 'Void prescription' }).click()
-  await expect(page.getByText(/Log intact · 3 entries/)).toBeVisible()
+  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
   await closeSheet(page)
   await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toContainText(/void/i)
 
@@ -115,11 +111,11 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await expect(rsheet.getByText('Wrong passcode for this backup.')).toBeVisible()
   await rsheet.getByLabel('Current passcode').fill(PASS)
   await rsheet.getByRole('button', { name: 'Replace with backup' }).click()
-  await expect(page.getByText('Restored 1 patient and 2 prescriptions.')).toBeVisible()
+  await expect(page.getByText('Restored 1 patient and 1 prescription.')).toBeVisible()
   await expect(page.getByLabel('Full name')).toHaveValue('Test Doctor Yee')
 
   await goTo(page, 'Issued prescriptions')
-  await expect(page.getByText(/Log intact · 3 entries/)).toBeVisible()
+  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toContainText(/void/i)
 
   // After a restore the phone opens with ITS OWN passcode (the backup's passcode was only for reading the file).
@@ -128,7 +124,7 @@ test('prescription from first launch to restore after erase', async ({ page }, i
   await page.getByLabel('Passcode', { exact: true }).press('Enter')
   await expect(page.getByRole('button', { name: 'New prescription' })).toBeVisible()
   await goTo(page, 'Issued prescriptions')
-  await expect(page.getByText(/Log intact · 3 entries/)).toBeVisible()
+  await expect(page.getByText(/Log intact · 2 entries/)).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: '2026-000001' })).toBeVisible()
   await goTo(page, 'Patients')
   await expect(page.getByRole('button', { name: /Santos, Ana/ })).toBeVisible()

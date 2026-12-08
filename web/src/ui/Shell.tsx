@@ -157,8 +157,8 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     setPatients(await vault.listPatients())
   }
 
-  /** Adds the confirmed dose to the patient's open prescription. An antibiotic that cannot share
-   *  a prescription starts a separate one automatically (said in one plain line). */
+  /** Adds the confirmed dose to the patient's open prescription (one per patient, antibiotics
+   *  included). The same drug twice is refused. */
   const addItem = async (p: Patient, s: ScreenState, days: number): Promise<AddOutcome> => {
     const today = todayISO()
     const c = view(data, s).confirmed
@@ -174,12 +174,16 @@ export function Shell({ data: base }: { data: DrugDataFile }) {
     const item = { ...made.item, durationDays: days }
     item.totalQuantity = suggestedTotal(item)
     const mine = (await vault.listDrafts()).filter((d) => d.patientId === p.id)
-    const fits = [...mine].reverse().find((d) => canAddToDraft(d, item).ok)
-    const draft: Draft = fits ?? { id: crypto.randomUUID(), patientId: p.id, items: [], createdAt: now.toISOString(), updatedAt: now.toISOString() }
+    // One prescription per patient: everything goes on their latest draft.
+    const latest = mine.at(-1)
+    if (latest) {
+      const fit = canAddToDraft(latest, item)
+      if (!fit.ok) return { ok: false, message: fit.message }
+    }
+    const draft: Draft = latest ?? { id: crypto.randomUUID(), patientId: p.id, items: [], createdAt: now.toISOString(), updatedAt: now.toISOString() }
     await vault.putDraft({ ...draft, items: [...draft.items, item], updatedAt: now.toISOString() })
     setDrafts(await vault.listDrafts())
-    const note = !fits && mine.length > 0 ? 'Antibiotics must be on their own prescription, so this one is on a separate prescription.' : null
-    return { ok: true, note }
+    return { ok: true, note: null }
   }
 
   const startWizard = (start: { patientId: string; at: 'weight' | 'drug' } | null) => {
